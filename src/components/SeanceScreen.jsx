@@ -6,7 +6,7 @@ import { ABC, recordLetter } from "../lib/play";
 import { colorOf, useColorMode } from "../lib/letterColors";
 import { logActivity } from "../lib/progress";
 import { MNEMO } from "../lib/cursus";
-import { PICTURE, GROUPS, PARTS, TOTAL_MIN, SOUND_HOOK, dotText, deckFor, partLetters, groupOf, finishSeance } from "../lib/seance";
+import { PICTURE, NAME_ECHO, GROUPS, PARTS, TOTAL_MIN, SOUND_HOOK, dotText, deckFor, partLetters, groupOf, finishSeance } from "../lib/seance";
 
 const byAr = (ar) => ABC.find((l) => l.ar === ar);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -52,6 +52,7 @@ function LetterCard({ ar, big = false }) {
       <div className="min-w-0 flex-1">
         <p className="font-display text-base font-extrabold">{l.name} <span className="text-xs font-medium text-slate-400">· {dotText(ar)}</span></p>
         <p className="text-xs leading-snug text-slate-700">🔊 {SOUND_HOOK[ar]}</p>
+        {NAME_ECHO[ar] && <p className="text-xs font-semibold leading-snug text-bleu">🗣️ {NAME_ECHO[ar]}</p>}
         <p className="text-[11px] leading-snug text-slate-500">✏️ {MNEMO[ar]}</p>
       </div>
     </div>
@@ -213,6 +214,7 @@ export default function SeanceScreen({ onClose, onFinish }) {
           <p className="text-7xl leading-none">{PICTURE[ar][0]}</p>
           <p className="mt-1 font-display text-3xl font-extrabold">{l.name}</p>
           <p className="text-sm text-slate-500">« {l.sound} » · {SOUND_HOOK[ar]}</p>
+          {NAME_ECHO[ar] && <p className="mt-1 text-xs font-semibold text-bleu">🗣️ {NAME_ECHO[ar]}</p>}
           {!shown ? (
             <button onClick={() => { setShown(true); speak(ar, 0.5); }} className="mt-5 w-full rounded-2xl border-2 border-dashed border-bleu/40 py-8 text-sm font-bold text-bleu">Voir la lettre pour vérifier</button>
           ) : (

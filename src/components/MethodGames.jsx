@@ -5,7 +5,7 @@ import { FullScreen, AR, speak, vibrate } from "./play/shared";
 import { ABC, recordLetter, getPlay, savePlay, saveBest } from "../lib/play";
 import { colorOf, useColorMode } from "../lib/letterColors";
 import { logActivity } from "../lib/progress";
-import { PICTURE, DOTS, dotText, SOUND_HOOK, GROUPS, VOWELS, CONS_FR, syllable, allSyllables, FIRST_WORDS, wordSegments, unlockWord, getSeances } from "../lib/seance";
+import { PICTURE, NAME_ECHO, DOTS, dotText, SOUND_HOOK, GROUPS, VOWELS, CONS_FR, syllable, allSyllables, FIRST_WORDS, wordSegments, unlockWord, getSeances } from "../lib/seance";
 
 const byAr = (ar) => ABC.find((l) => l.ar === ar);
 const shuffle = (a) => [...a].sort(() => Math.random() - 0.5);
@@ -121,7 +121,7 @@ function makeSounds() {
       display: <div><p className="text-6xl leading-none">{PICTURE[l.ar][0]}</p><p className="mt-1 font-display text-2xl font-extrabold">« {l.sound} »</p><p className="text-xs text-slate-500">{SOUND_HOOK[l.ar]}</p></div>,
       options: opts.map((o) => ({ id: o.ar, ar: o.ar, color: colorFor(o.ar) })),
       answer: l.ar, speak: l.ar,
-      explain: `${l.name} : ${SOUND_HOOK[l.ar]}.`,
+      explain: `${l.name} : ${SOUND_HOOK[l.ar]}.${NAME_ECHO[l.ar] ? " " + NAME_ECHO[l.ar] + "." : ""}`,
       onAnswer: (ok) => recordLetter(l.ar, ok),
     };
   });

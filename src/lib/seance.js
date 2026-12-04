@@ -61,12 +61,24 @@ export const SOUND_HOOK = {
 /** Image d'aide-mémoire par lettre (emoji + mot) : l'enfant associe la lettre à une image. */
 export const PICTURE = {
   "ا": ["🌳", "arbre"], "ب": ["🎈", "ballon"], "ت": ["🐢", "tortue"], "ث": ["😛", "langue dehors"],
-  "ج": ["🥁", "djembé"], "ح": ["💨", "souffle"], "خ": ["😤", "gorge qui racle"],
+  "ج": ["🏋️", "gym"], "ح": ["💨", "souffle"], "خ": ["😤", "gorge qui racle"],
   "د": ["🐬", "dauphin"], "ذ": ["🐝", "bourdon"], "ر": ["🦁", "lion"], "ز": ["🦓", "zèbre"],
-  "س": ["🐍", "serpent"], "ش": ["🐱", "chat"], "ص": ["🌞", "soleil"], "ض": ["🐸", "grenouille"],
-  "ط": ["🍅", "tomate"], "ظ": ["🕶️", "ombre"], "ع": ["👁️", "œil"], "غ": ["☁️", "nuage"],
-  "ف": ["🔥", "feu"], "ق": ["🐒", "singe"], "ك": ["🦘", "kangourou"], "ل": ["🌙", "lune"],
-  "م": ["👩", "maman"], "ن": ["👃", "nez"], "ه": ["🪟", "buée"], "و": ["🐺", "loup"], "ي": ["🏝️", "île"],
+  "س": ["🐍", "serpent"], "ش": ["🐱", "chat"], "ص": ["😢", "sad (triste)"], "ض": ["👨", "dad (papa)"],
+  "ط": ["🍅", "tomate"], "ظ": ["🕶️", "ombre"], "ع": ["👁️", "eye (œil)"], "غ": ["☁️", "nuage"],
+  "ف": ["🔥", "feu"], "ق": ["☕", "café"], "ك": ["🦘", "kangourou"], "ل": ["🌙", "lune"],
+  "م": ["👩", "maman"], "ن": ["👃", "nez"], "ه": ["🪟", "buée"], "و": ["😮", "wow"], "ي": ["🏝️", "île"],
+};
+
+/** Quand le NOM de la lettre sonne comme un mot connu : on s'en sert comme astuce. */
+export const NAME_ECHO = {
+  "ج": "Jīm sonne comme « gym » : la salle de sport, l'haltère 🏋️",
+  "ص": "Ṣād sonne comme « sad » (triste en anglais) 😢",
+  "ض": "Ḍād sonne comme « dad » (papa en anglais) 👨",
+  "ع": "ʿAyn sonne comme « eye » (œil en anglais) 👁️",
+  "ق": "Qāf sonne comme « café » ☕",
+  "و": "Wāw sonne comme « wow ! » 😮",
+  "ث": "Thā sonne comme « thé » 🍵 (mais avec la langue entre les dents)",
+  "د": "Dāl sonne comme « dal » (plat de lentilles) 🍲",
 };
 
 export function groupOf(ar) { return GROUPS.find((g) => g.letters.includes(ar)) || null; }
