@@ -46,9 +46,9 @@ export function dotText(ar) {
 
 /** Astuce de SON : un mot français qui ressemble au son de la lettre. */
 export const SOUND_HOOK = {
-  "ا": "a comme « arbre »", "ب": "b comme « ballon »", "ت": "t comme « table »", "ث": "th anglais de « think » : langue entre les dents",
+  "ا": "a comme « arbre »", "ب": "b comme « ballon »", "ت": "t comme « tortue »", "ث": "th anglais de « think » : langue entre les dents",
   "ج": "dj comme « djembé »", "ح": "h soufflé fort, comme essoufflé après le sport", "خ": "kh : racler la gorge, « khhh »",
-  "د": "d comme « dodo »", "ذ": "dh : le « th » mou de l'anglais « the »", "ر": "r roulé, comme un petit lion",
+  "د": "d comme « dauphin »", "ذ": "dh : le « th » mou de l'anglais « the »", "ر": "r roulé, comme un petit lion",
   "ز": "z comme « zèbre »", "س": "s comme « serpent »", "ش": "ch comme « chat »",
   "ص": "s « lourd » : bouche pleine, langue en arrière", "ض": "d « lourd » : même chose, avec d",
   "ط": "t « lourd » : bouche pleine", "ظ": "dh « lourd » : bouche pleine",
@@ -56,6 +56,17 @@ export const SOUND_HOOK = {
   "ف": "f comme « feu »", "ق": "q : un k tout au fond de la gorge", "ك": "k comme « kangourou »",
   "ل": "l comme « lune »", "م": "m comme « maman »", "ن": "n comme « nez »",
   "ه": "h léger, comme souffler de la buée sur une vitre", "و": "ou comme « loup » (ou w)", "ي": "i comme « île » (ou y)",
+};
+
+/** Image d'aide-mémoire par lettre (emoji + mot) : l'enfant associe la lettre à une image. */
+export const PICTURE = {
+  "ا": ["🌳", "arbre"], "ب": ["🎈", "ballon"], "ت": ["🐢", "tortue"], "ث": ["😛", "langue dehors"],
+  "ج": ["🥁", "djembé"], "ح": ["💨", "souffle"], "خ": ["😤", "gorge qui racle"],
+  "د": ["🐬", "dauphin"], "ذ": ["🐝", "bourdon"], "ر": ["🦁", "lion"], "ز": ["🦓", "zèbre"],
+  "س": ["🐍", "serpent"], "ش": ["🐱", "chat"], "ص": ["🌞", "soleil"], "ض": ["🐸", "grenouille"],
+  "ط": ["🍅", "tomate"], "ظ": ["🕶️", "ombre"], "ع": ["👁️", "œil"], "غ": ["☁️", "nuage"],
+  "ف": ["🔥", "feu"], "ق": ["🐒", "singe"], "ك": ["🦘", "kangourou"], "ل": ["🌙", "lune"],
+  "م": ["👩", "maman"], "ن": ["👃", "nez"], "ه": ["🪟", "buée"], "و": ["🐺", "loup"], "ي": ["🏝️", "île"],
 };
 
 export function groupOf(ar) { return GROUPS.find((g) => g.letters.includes(ar)) || null; }

@@ -59,3 +59,10 @@ describe("méthode séance alphabet", () => {
     expect(seanceDoneToday(new Date(2026, 11, 6, 9))).toBe(false);
   });
 });
+
+import { PICTURE } from "../seance";
+describe("images", () => {
+  it("une image par lettre", () => {
+    for (const l of ABC) expect(PICTURE[l.ar]?.[0] && PICTURE[l.ar][1]).toBeTruthy();
+  });
+});
