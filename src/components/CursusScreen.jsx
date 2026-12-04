@@ -5,6 +5,9 @@ import { FullScreen, AR, speak, vibrate } from "./play/shared";
 import Survie from "./play/Survie";
 import TraceLetter from "./play/TraceLetter";
 import ColorModePicker from "./ColorModePicker";
+import SeanceScreen, { GroupsGrid } from "./SeanceScreen";
+import { TwinsGame, SoundGame, SyllableGame, FirstWord } from "./MethodGames";
+import { getSeances, TOTAL_MIN } from "../lib/seance";
 import { ABC, getPlay, savePlay, letterForms, itemOptions, recordLetter } from "../lib/play";
 import { colorOf, useColorMode } from "../lib/letterColors";
 import { logActivity } from "../lib/progress";
@@ -149,6 +152,8 @@ export default function CursusScreen({ onOpenTool }) {
   const [sel, setSel] = useState(() => Math.min(7, currentDay(getCursus())));
   const [open, setOpen] = useState(null); // observer | repeter | ecrire | desordre | revision
   const [showColors, setShowColors] = useState(false);
+  const [method, setMethod] = useState(null); // seance | twins | sounds | syllables | word
+  const seances = getSeances();
   const refresh = () => setS(getCursus());
   const day = dayInfo(sel);
   const letters = dayLetters(sel);
@@ -178,6 +183,35 @@ export default function CursusScreen({ onOpenTool }) {
         <p className="mt-1 text-sm text-white/90">Un apprentissage progressif, régulier et durable.</p>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-white" style={{ width: `${(prog.letters / 28) * 100}%` }} /></div>
         <p className="mt-1 text-xs text-white/90">{prog.letters}/28 lettres travaillées · {prog.days}/7 jours terminés</p>
+      </section>
+
+      {/* Séance alphabet 30 min (méthode des 17 groupes) */}
+      <section className="rounded-3xl border-2 border-bleu bg-white p-4 shadow-sm">
+        <p className="text-[10px] font-extrabold uppercase tracking-wider text-bleu">⏱️ Méthode express · {TOTAL_MIN} minutes</p>
+        <h3 className="font-display text-lg font-extrabold">Séance alphabet : 28 lettres → 17 groupes</h3>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">Les lettres jumelles s'assemblent. 4 parties chronométrées (7 + 10 + 7 + 6 min) : tu regardes, puis tu écris les lettres dans le désordre.</p>
+        <div className="mt-3"><GroupsGrid /></div>
+        <button onClick={() => setMethod("seance")} className="mt-3 w-full rounded-2xl bg-bleu py-3.5 font-display font-bold text-white">{seances.count ? "Refaire une séance" : "Lancer la séance de 30 min"}</button>
+        {seances.count > 0 && <p className="mt-1 text-center text-[11px] text-slate-400">{seances.count} séance{seances.count > 1 ? "s" : ""} faite{seances.count > 1 ? "s" : ""}</p>}
+      </section>
+
+      {/* Jeux de la méthode */}
+      <section>
+        <h3 className="mb-2 font-display text-lg font-extrabold">Jeux de la méthode</h3>
+        <div className="grid grid-cols-2 gap-2.5">
+          {[
+            { k: "twins", icon: "👯", t: "Jumeaux & points", s: "Quelle lettre a ce point ?" },
+            { k: "sounds", icon: "🔊", t: "Son → lettre", s: "Retrouve la lettre qui fait ce son" },
+            { k: "syllables", icon: "🔤", t: "Lettre + voyelle", s: "a · ou · i : lis les syllabes" },
+            { k: "word", icon: "🌟", t: "Mon premier mot", s: "Lis un vrai mot du Coran" },
+          ].map((g) => (
+            <button key={g.k} onClick={() => setMethod(g.k)} className="rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm active:scale-[0.98]">
+              <span className="text-2xl">{g.icon}</span>
+              <span className="mt-1 block text-sm font-extrabold">{g.t}</span>
+              <span className="block text-[11px] leading-snug text-slate-500">{g.s}</span>
+            </button>
+          ))}
+        </div>
       </section>
 
       {/* Les 5 phases */}
@@ -286,6 +320,11 @@ export default function CursusScreen({ onOpenTool }) {
       <button onClick={() => { if (window.confirm("Remettre le programme à zéro (jours et exercices) ?")) { resetCursus(); refresh(); setSel(1); } }}
         className="w-full rounded-xl py-2 text-xs font-bold text-slate-400">↺ Recommencer le programme</button>
 
+      {method === "seance" && <SeanceScreen onClose={() => setMethod(null)} onFinish={refresh} />}
+      {method === "twins" && <TwinsGame onClose={() => setMethod(null)} />}
+      {method === "sounds" && <SoundGame onClose={() => setMethod(null)} />}
+      {method === "syllables" && <SyllableGame onClose={() => setMethod(null)} />}
+      {method === "word" && <FirstWord onClose={() => setMethod(null)} />}
       {open === "observer" && <ObserveSheet letters={letters} onClose={() => setOpen(null)} onDone={() => { mark("observer"); setOpen(null); }} />}
       {open === "repeter" && <RepeatSheet letters={letters} onClose={() => setOpen(null)} onDone={() => { mark("repeter"); setOpen(null); }} />}
       {open === "ecrire" && <TraceLetter stage="lettres" only={letters} onClose={() => closeGame("ecrire")} />}
