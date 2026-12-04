@@ -54,8 +54,9 @@ function dilate(m, r = 2) {
  * Tracer : on trace la lettre au doigt sur son modèle ; l'app vérifie que le tracé
  * recouvre la lettre (points compris) sans trop déborder.
  */
-export default function TraceLetter({ onClose, stage = "mots" }) {
+export default function TraceLetter({ onClose, stage = "mots", only }) {
   const [idx, setIdx] = useState(() => {
+    if (only?.length) { const t0 = getPlay().traced || {}; const i0 = ABC.findIndex((l) => only.includes(l.ar) && !t0[l.ar]); return i0 < 0 ? ABC.findIndex((l) => only.includes(l.ar)) : i0; }
     // débutant : on commence par la lettre en cours d'apprentissage
     if (stage === "lettres") { const n = nextLetter(); if (n) return ABC.findIndex((l) => l.ar === n.ar); }
     const t = getPlay().traced || {};

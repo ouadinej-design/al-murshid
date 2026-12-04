@@ -407,6 +407,7 @@ import FormsGame, { FormsGuide } from "./components/play/FormsGame";
 import { currentStage } from "./lib/play";
 import { colorOf, useColorMode, familyOf, NON_JOINING as EGO } from "./lib/letterColors";
 import ColorModePicker from "./components/ColorModePicker";
+import CursusScreen from "./components/CursusScreen";
 import { useVerseAudio, wordBounds, wordWeight, arabicWeight } from "./lib/verseAudio";
 import { diagnose, diagnosisSentence } from "./lib/diagnosis";
 import { markVerseLearned, getMemorized, MEMO_THRESHOLD } from "./lib/memorize";
@@ -2357,6 +2358,7 @@ export default function LearnScreen({ initialTab, surahIndex, loadSurah, profSur
           {tab === "tajweed"  && <TajweedTab/>}
           {tab === "voyelles" && <VoyellesTab/>}
           {tab === "jouer"    && <PlayHub/>}
+          {tab === "cursus"   && <CursusScreen onOpenTool={(k) => (k === "recognize" ? onRecognize?.() : setTab(k))}/>}
         </motion.div>
       </AnimatePresence>
       {lesson !== null && (
