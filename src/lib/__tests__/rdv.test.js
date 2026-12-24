@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { commit, getRdv, markDone, skipToday, snooze, canSnooze, gateDue, doneToday, streakInfo, missedDays, pledgeOwed, payPledge, buildIcs, waLink, cleanPhone, timeReached } from "../rdv";
+import { disable, commit, getRdv, markDone, skipToday, snooze, canSnooze, gateDue, doneToday, streakInfo, missedDays, pledgeOwed, payPledge, buildIcs, waLink, cleanPhone, timeReached } from "../rdv";
 
 beforeEach(() => {
   const store = {};
@@ -8,7 +8,11 @@ beforeEach(() => {
 const at = (d, h = 7, m = 0) => new Date(2026, 11, d, h, m);
 
 describe("rendez-vous quotidien", () => {
-  it("pas de porte tant qu'on ne s'est pas engagé", () => { expect(gateDue(at(5))).toBe(false); });
+  it("par défaut : dhikr + Coran à 05:30, porte à partir de 5h30", () => {
+    expect(getRdv().time).toBe("05:30"); expect(getRdv().withDhikr).toBe(true);
+    expect(gateDue(at(5, 5, 29))).toBe(false); expect(gateDue(at(5, 5, 30))).toBe(true);
+    disable(); expect(gateDue(at(5, 7))).toBe(false);
+  });
   it("la porte s'ouvre à l'heure choisie, jusqu'à ce que ce soit fait", () => {
     commit({ anchor: "fajr", time: "06:30" }, at(5, 6, 0));
     expect(gateDue(at(5, 6, 29))).toBe(false);

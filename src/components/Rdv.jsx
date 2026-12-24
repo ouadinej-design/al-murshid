@@ -33,6 +33,7 @@ function Shell({ gate, title, onClose, children }) {
 export function RdvFlow({ gate = false, onClose, onChange }) {
   const [phase, setPhase] = useState("intro");
   const [secs, setSecs] = useState(12);
+  const [dhikrOk, setDhikrOk] = useState(false);
   const passed = useRef(false);
   const r = getRdv();
   const info = streakInfo();
@@ -80,7 +81,13 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
         <p dir="rtl" className="text-4xl leading-[1.6]" style={AR}>بِسْمِ اللَّهِ</p>
         <h2 className="mt-2 font-display text-2xl font-extrabold">C'est l'heure de ton rendez-vous</h2>
-        <p className="mt-1 max-w-xs text-sm text-slate-500">{r.minutes} minutes seulement : 5 questions, il faut 4 bonnes réponses. {gate ? "L'app s'ouvre ensuite." : ""}</p>
+        <p className="mt-1 max-w-xs text-sm text-slate-500">{r.withDhikr ? "10 minutes : tes dhikr, puis 5 questions de Coran (il faut 4 bonnes réponses)." : `${r.minutes} minutes seulement : 5 questions, il faut 4 bonnes réponses.`} {gate ? "L'app s'ouvre ensuite." : ""}</p>
+        {r.withDhikr && (
+          <button onClick={() => setDhikrOk((v) => !v)} className={`mt-4 flex w-full max-w-xs items-center gap-3 rounded-2xl border-2 p-3 text-left ${dhikrOk ? "border-vert bg-vert/10" : "border-slate-200 bg-white"}`}>
+            <span className="text-2xl">{dhikrOk ? "✅" : "📿"}</span>
+            <span><span className="block text-sm font-extrabold">1. Mes dhikr (5 min)</span><span className="block text-xs text-slate-500">{dhikrOk ? "Fait, qu'Allah l'accepte" : "Fais-les, puis touche ici pour valider"}</span></span>
+          </button>
+        )}
         <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5">
           <Flame streak={info.streak} size={36} />
           <div className="text-left">
@@ -89,7 +96,7 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
           </div>
         </div>
         {owed > 0 && <p className="mt-2 text-xs font-semibold text-rouge">Gage à donner en sadaqa : {owed} €</p>}
-        <button onClick={() => setPhase("session")} className="mt-6 w-full max-w-xs rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg">Commencer ({r.minutes} min)</button>
+        <button disabled={r.withDhikr && !dhikrOk} onClick={() => setPhase("session")} className="mt-4 w-full max-w-xs rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg disabled:opacity-40">{r.withDhikr ? "2. Les 5 questions de Coran" : "Commencer (5 min)"}</button>
         {gate && (
           <div className="mt-4 flex w-full max-w-xs flex-col gap-2">
             {canSnooze() && <button onClick={() => { snooze(); onChange?.(); onClose?.(); }} className="rounded-2xl border border-slate-200 bg-white py-3 text-sm font-bold text-slate-600">Dans 30 minutes (une seule fois)</button>}
@@ -112,11 +119,12 @@ export function RdvSetup({ onClose, onChange }) {
   const [name, setName] = useState(cur.friend.name);
   const [phone, setPhone] = useState(cur.friend.phone);
   const [pledge, setPledge] = useState(cur.pledge || 0);
+  const [withDhikr, setWithDhikr] = useState(cur.withDhikr);
   const [saved, setSaved] = useState(cur.enabled);
   const [notif, setNotif] = useState(typeof Notification !== "undefined" ? Notification.permission : "denied");
 
   const pick = (a) => { setAnchor(a.id); setTime(a.time); };
-  const save = () => { commit({ anchor, time, friend: { name: name.trim(), phone: phone.trim() }, pledge }); setSaved(true); onChange?.(); };
+  const save = () => { commit({ anchor, time, withDhikr, friend: { name: name.trim(), phone: phone.trim() }, pledge }); setSaved(true); onChange?.(); };
   const downloadIcs = () => {
     const blob = new Blob([buildIcs(getRdv(), new Date(), typeof location !== "undefined" ? location.origin : "")], { type: "text/calendar" });
     const a = document.createElement("a");
@@ -128,7 +136,7 @@ export function RdvSetup({ onClose, onChange }) {
     <FullScreen title="Mon engagement" onClose={onClose}>
       <div className="space-y-5 px-5 pb-10 pt-3">
         <div className="rounded-2xl bg-gradient-to-br from-vert to-bleu p-4 text-white">
-          <p className="font-display text-lg font-extrabold">5 minutes, tous les jours, à la même heure</p>
+          <p className="font-display text-lg font-extrabold">Tes dhikr + 5 minutes de Coran, chaque jour à la même heure</p>
           <p className="mt-1 text-xs leading-relaxed text-white/90">On ne compte pas sur la motivation : on s'accroche à un moment qui existe déjà (une prière), on rend le minimum minuscule, et l'app se verrouille jusqu'à ce que ce soit fait.</p>
         </div>
 
@@ -145,7 +153,11 @@ export function RdvSetup({ onClose, onChange }) {
             Heure du rendez-vous
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1 font-display text-lg" />
           </label>
-          <p className="mt-1 text-[11px] text-slate-400">Choisis l'heure où tu es sûr d'être disponible, même les jours chargés.</p>
+          <label className="mt-2 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold">
+            <input type="checkbox" checked={withDhikr} onChange={(e) => setWithDhikr(e.target.checked)} className="h-5 w-5" />
+            <span>📿 Commencer par mes dhikr (5 min) <span className="block text-[11px] font-normal text-slate-400">Je les fais déjà chaque jour : le Coran s'y accroche.</span></span>
+          </label>
+          <p className="mt-1 text-[11px] text-slate-400">Tu peux changer l'heure quand tu veux ici.</p>
         </section>
 
         <section>
@@ -196,7 +208,7 @@ export function RdvCard({ tick, onSetup, onStart }) {
     return (
       <button onClick={onSetup} className="block w-full rounded-3xl bg-gradient-to-br from-vert to-bleu p-4 text-left text-white shadow-lg">
         <p className="text-[10px] font-extrabold uppercase tracking-wider text-white/80">Pour enfin être régulier</p>
-        <p className="mt-0.5 font-display text-xl font-extrabold leading-tight">Mon rendez-vous de 5 min par jour</p>
+        <p className="mt-0.5 font-display text-xl font-extrabold leading-tight">Mon rendez-vous quotidien</p>
         <p className="mt-1 text-xs text-white/90">Une heure fixe, l'app qui se verrouille, un proche au courant. Je m'engage →</p>
       </button>
     );
@@ -208,12 +220,12 @@ export function RdvCard({ tick, onSetup, onStart }) {
         <Flame streak={info.streak} size={44} />
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{anchor?.icon} {anchor?.label} · {r.time}</p>
-          <p className="font-display text-lg font-extrabold leading-tight">{done ? "Rendez-vous fait ✅" : "Rendez-vous du jour"}</p>
+          <p className="font-display text-lg font-extrabold leading-tight">{done ? "Rendez-vous fait ✅" : "Dhikr + Coran du jour"}</p>
           <p className="text-xs text-slate-500">{info.streak} jour{info.streak > 1 ? "s" : ""} de suite{info.atRisk && !done ? " · ⚠️ ne rate pas 2 jours" : ""}</p>
         </div>
         <button onClick={onSetup} className="text-[11px] font-bold text-slate-400">Régler</button>
       </div>
-      {!done && <button onClick={onStart} className="mt-3 w-full rounded-2xl bg-vert py-3 font-display font-bold text-white">Faire mon rendez-vous (5 min)</button>}
+      {!done && <button onClick={onStart} className="mt-3 w-full rounded-2xl bg-vert py-3 font-display font-bold text-white">Faire mon rendez-vous</button>}
     </section>
   );
 }

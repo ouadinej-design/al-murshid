@@ -8,6 +8,7 @@ import { localDayKey, shiftDayKey } from "./progress";
 const KEY = "rdv_v1";
 
 export const ANCHORS = [
+  { id: "dhikr", label: "Avec mes dhikr, avant Fajr", time: "05:30", icon: "📿" },
   { id: "fajr", label: "Après Fajr", time: "06:30", icon: "🌅" },
   { id: "dhuhr", label: "Après Dhuhr", time: "13:30", icon: "☀️" },
   { id: "asr", label: "Après Asr", time: "16:30", icon: "🌤️" },
@@ -19,7 +20,7 @@ export const ANCHORS = [
 export const PASS_SCORE = 4; // sur 5 questions
 export const SESSION_QUESTIONS = 5;
 
-const DEFAULT = { enabled: false, anchor: "fajr", time: "06:30", minutes: 5, friend: { name: "", phone: "" }, pledge: 0, paid: 0, startDay: null, done: {}, skipped: {}, snooze: null };
+const DEFAULT = { enabled: true, anchor: "dhikr", time: "05:30", minutes: 10, withDhikr: true, friend: { name: "", phone: "" }, pledge: 0, paid: 0, startDay: null, done: {}, skipped: {}, snooze: null };
 
 export function getRdv() {
   try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return { ...DEFAULT, ...(v || {}), friend: { ...DEFAULT.friend, ...(v?.friend || {}) } }; } catch { return { ...DEFAULT }; }
@@ -31,9 +32,9 @@ export function saveRdv(patch) {
 }
 
 /** Active l'engagement : l'heure et l'ancrage choisis, démarrage aujourd'hui. */
-export function commit({ anchor, time, friend, pledge }, now = new Date()) {
+export function commit({ anchor, time, friend, pledge, withDhikr }, now = new Date()) {
   const cur = getRdv();
-  return saveRdv({ enabled: true, anchor, time, friend: friend || cur.friend, pledge: Math.max(0, Number(pledge) || 0), startDay: cur.startDay || localDayKey(now) });
+  return saveRdv({ enabled: true, anchor, time, withDhikr: withDhikr ?? cur.withDhikr, friend: friend || cur.friend, pledge: Math.max(0, Number(pledge) || 0), startDay: cur.startDay || localDayKey(now) });
 }
 export function disable() { return saveRdv({ enabled: false }); }
 
@@ -116,12 +117,12 @@ export function buildIcs(r = getRdv(), now = new Date(), url = "") {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
   if (start.getTime() <= now.getTime()) start.setDate(start.getDate() + 1);
   const end = new Date(start.getTime() + (r.minutes || 5) * 60000);
-  const desc = `Ton rendez-vous de ${r.minutes || 5} minutes avec le Coran. Ouvre Al-Murshid et fais ta session.${url ? " " + url : ""}`;
+  const desc = `Ton rendez-vous de ${r.minutes || 5} minutes${r.withDhikr ? " (5 min de dhikr puis 5 min de Coran)" : " avec le Coran"}. Ouvre Al-Murshid et fais ta session.${url ? " " + url : ""}`;
   return [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Al-Murshid//Rendez-vous//FR", "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT", `UID:rdv-quotidien@al-murshid`, `DTSTAMP:${stamp(now)}`,
     `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`, "RRULE:FREQ=DAILY",
-    "SUMMARY:📖 Mon rendez-vous Coran (5 min)", `DESCRIPTION:${desc}`,
+    `SUMMARY:${r.withDhikr ? "📿 Dhikr + 📖 Coran (10 min)" : "📖 Mon rendez-vous Coran (5 min)"}`, `DESCRIPTION:${desc}`,
     "BEGIN:VALARM", "TRIGGER:-PT0M", "ACTION:DISPLAY", "DESCRIPTION:Rendez-vous Coran", "END:VALARM",
     "BEGIN:VALARM", "TRIGGER:PT15M", "ACTION:DISPLAY", "DESCRIPTION:Tu as fait ton rendez-vous Coran ?", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
@@ -135,7 +136,7 @@ export function waLink(phone, text) {
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }
 export function doneMessage(r, streak) {
-  return `Salam${r.friend?.name ? " " + r.friend.name : ""} ✅ J'ai fait mon rendez-vous Coran du jour (${streak} jour${streak > 1 ? "s" : ""} de suite). Demande-moi demain si je l'ai refait, ça m'aide !`;
+  return `Salam${r.friend?.name ? " " + r.friend.name : ""} ✅ J'ai fait mes dhikr et mon rendez-vous Coran du jour (${streak} jour${streak > 1 ? "s" : ""} de suite). Demande-moi demain si je l'ai refait, ça m'aide !`;
 }
 export function askMessage(r) {
   return `Salam${r.friend?.name ? " " + r.friend.name : ""} 🌙 Je m'engage à 5 minutes de Coran chaque jour (${r.time}). Peux-tu me demander chaque soir si je l'ai fait ? Ça m'aiderait beaucoup.`;
