@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Volume2 } from "lucide-react";
 import { FullScreen, AR, speak, vibrate } from "./play/shared";
@@ -12,23 +12,26 @@ const shuffle = (a) => [...a].sort(() => Math.random() - 0.5);
 const pick = (a, n) => shuffle(a).slice(0, n);
 
 /** Petit moteur de quiz : 10 questions, 4 choix, feedback, score, rejouer. */
-function QuizRound({ title, make, onClose, bestKey }) {
+export function QuizRound({ title, make, onClose, bestKey, passScore, onPass }) {
   const [game, setGame] = useState(0);
   const questions = useMemo(() => make(), [game]); // eslint-disable-line react-hooks/exhaustive-deps
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState(null);
   const [score, setScore] = useState(0);
   const q = questions[step];
+  const finished = step >= questions.length;
+  const passed = !passScore || score >= passScore;
+  useEffect(() => { if (finished && passScore && score >= passScore) onPass?.(score); }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (step >= questions.length) {
+  if (finished) {
     return (
       <FullScreen title={title} onClose={onClose}>
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
           <p className="text-6xl">{score >= 8 ? "🏆" : score >= 5 ? "💪" : "🌱"}</p>
           <h3 className="mt-2 font-display text-2xl font-extrabold">{score}/{questions.length}</h3>
-          <p className="text-sm text-slate-500">{score >= 8 ? "Excellent !" : "Rejoue : chaque partie fixe un peu plus."}</p>
+          <p className="text-sm text-slate-500">{passScore ? (passed ? "Rendez-vous validé ✅" : `Il faut ${passScore}/${questions.length} pour valider. Encore un essai !`) : score >= 8 ? "Excellent !" : "Rejoue : chaque partie fixe un peu plus."}</p>
           <button onClick={() => { setGame((g) => g + 1); setStep(0); setScore(0); setPicked(null); }} className="mt-6 w-full max-w-xs rounded-2xl bg-bleu py-3.5 font-display font-bold text-white">Rejouer</button>
-          <button onClick={onClose} className="mt-2 w-full max-w-xs rounded-2xl border border-slate-200 bg-white py-3 font-bold text-slate-600">Terminer</button>
+          {passed && <button onClick={onClose} className="mt-2 w-full max-w-xs rounded-2xl border border-slate-200 bg-white py-3 font-bold text-slate-600">{passScore ? "Continuer" : "Terminer"}</button>}
         </div>
       </FullScreen>
     );
@@ -113,8 +116,8 @@ function makeTwins() {
 export const TwinsGame = ({ onClose }) => <QuizRound title="👯 Jumeaux & points" make={makeTwins} onClose={onClose} bestKey="twins" />;
 
 // ───────────── Jeu 2 : Son → lettre ─────────────
-function makeSounds() {
-  return pick(ABC, 10).map((l) => {
+export function makeSounds(letters = ABC, n = 10) {
+  return pick(letters, n).map((l) => {
     const opts = shuffle([l, ...pick(ABC.filter((x) => x.ar !== l.ar), 3)]);
     return {
       prompt: "Quelle lettre fait ce son ?",
@@ -129,10 +132,12 @@ function makeSounds() {
 export const SoundGame = ({ onClose }) => <QuizRound title="🔊 Son → lettre" make={makeSounds} onClose={onClose} bestKey="sounds" />;
 
 // ───────────── Jeu 3 : Lettre + voyelle = syllabe ─────────────
-function makeSyllables() {
+export function makeSyllables(n = 10, letters = null, offset = 0) {
   const pool = allSyllables();
-  return Array.from({ length: 10 }, (_, i) => {
-    const s = pool[Math.floor(Math.random() * pool.length)];
+  const sub = letters ? pool.filter((x) => letters.includes(x.letter)) : pool;
+  return Array.from({ length: n }, (_, i) => {
+    const s = (sub.length ? sub : pool)[Math.floor(Math.random() * (sub.length ? sub : pool).length)];
+    i += offset;
     if (i % 2 === 0) {
       // lecture : syllabe arabe → transcription
       const opts = shuffle([s, syllable(s.letter, VOWELS.find((v) => v.key !== s.vowel.key).key), ...pick(pool.filter((x) => x.letter !== s.letter), 2)]);
