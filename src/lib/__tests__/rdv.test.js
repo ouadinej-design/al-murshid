@@ -68,3 +68,12 @@ describe("rendez-vous quotidien", () => {
     expect(timeReached(at(5, 6, 30), "06:30")).toBe(true);
   });
 });
+
+import { androidAlarmLink } from "../rdv";
+describe("alarme Android", () => {
+  it("intent SET_ALARM avec heure et minutes", () => {
+    const l = androidAlarmLink("05:30", "Dhikr + Coran");
+    expect(l).toContain("action=android.intent.action.SET_ALARM");
+    expect(l).toContain("alarm.HOUR=5"); expect(l).toContain("alarm.MINUTES=30");
+  });
+});

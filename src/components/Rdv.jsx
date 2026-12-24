@@ -8,7 +8,7 @@ import { ABC, getPlay } from "../lib/play";
 import { logActivity } from "../lib/progress";
 import {
   ANCHORS, PASS_SCORE, getRdv, commit, disable, doneToday, markDone, skipToday, snooze, canSnooze, streakInfo,
-  missedDays, pledgeOwed, payPledge, buildIcs, waLink, doneMessage, askMessage,
+  missedDays, pledgeOwed, payPledge, buildIcs, androidAlarmLink, isAndroid, waLink, doneMessage, askMessage,
 } from "../lib/rdv";
 
 /** 5 questions : 3 « son → lettre » sur les lettres les moins sues, 2 syllabes. */
@@ -69,6 +69,7 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
               <MessageCircle className="h-5 w-5" /> Prévenir {r.friend.name || "mon proche"}
             </a>
           ) : null}
+          {isAndroid() && <a href={androidAlarmLink(r.time, "Dhikr + Coran (10 min)")} className="mt-3 block w-full max-w-xs rounded-2xl border border-rouge/30 bg-rouge/10 py-3 text-center text-sm font-bold text-rouge">⏰ Programmer l'alarme de demain ({r.time})</a>}
           <button onClick={onClose} className="mt-3 w-full max-w-xs rounded-2xl bg-bleu py-3.5 font-display font-bold text-white">{gate ? "Entrer dans l'app" : "Fermer"}</button>
         </div>
       </Shell>
@@ -183,7 +184,10 @@ export function RdvSetup({ onClose, onChange }) {
         {saved && (
           <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
             <h3 className="text-sm font-extrabold">Pour que ça tienne</h3>
-            <button onClick={downloadIcs} className="flex w-full items-center gap-2 rounded-xl bg-bleu/10 px-3 py-3 text-left text-sm font-bold text-bleu"><CalendarPlus className="h-5 w-5 shrink-0" />Ajouter au calendrier du téléphone (alarme chaque jour)</button>
+            {isAndroid() && (
+              <a href={androidAlarmLink(time, r.withDhikr ? "Dhikr + Coran (10 min)" : "Rendez-vous Coran")} className="flex w-full items-center gap-2 rounded-xl bg-rouge/10 px-3 py-3 text-left text-sm font-bold text-rouge">⏰ Créer l'alarme sonore dans l'horloge ({time})</a>
+            )}
+            <button onClick={downloadIcs} className="flex w-full items-center gap-2 rounded-xl bg-bleu/10 px-3 py-3 text-left text-sm font-bold text-bleu"><CalendarPlus className="h-5 w-5 shrink-0" />Ajouter au calendrier (rappel chaque jour)</button>
             {typeof Notification !== "undefined" && notif !== "granted" && (
               <button onClick={async () => setNotif(await Notification.requestPermission())} className="flex w-full items-center gap-2 rounded-xl bg-orange/10 px-3 py-3 text-left text-sm font-bold text-orange"><Bell className="h-5 w-5 shrink-0" />Autoriser les notifications</button>
             )}

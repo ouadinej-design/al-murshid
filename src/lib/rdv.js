@@ -129,6 +129,13 @@ export function buildIcs(r = getRdv(), now = new Date(), url = "") {
   ].join("\r\n");
 }
 
+// ───────────── Alarme sonore dans l'horloge d'Android (ouvre l'horloge, préremplie) ─────────────
+export function androidAlarmLink(time, message = "Dhikr + Coran") {
+  const { h, m } = parseTime(time);
+  return `intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=${h};i.android.intent.extra.alarm.MINUTES=${m};S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(message)};B.android.intent.extra.alarm.SKIP_UI=false;end`;
+}
+export const isAndroid = () => typeof navigator !== "undefined" && /android/i.test(navigator.userAgent || "");
+
 // ───────────── Un proche qui sait (WhatsApp) ─────────────
 export function cleanPhone(p) { return String(p || "").replace(/[^\d]/g, "").replace(/^00/, ""); }
 export function waLink(phone, text) {
