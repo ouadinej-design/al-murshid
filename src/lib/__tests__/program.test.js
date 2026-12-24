@@ -15,7 +15,7 @@ describe("programme du jour", () => {
   });
   it("ajoute une seule fois le jeu des 4 formes à un ancien programme", () => {
     localStorage.setItem("daily_program_v1", JSON.stringify([{ id: "a", type: "custom", label: "X", icon: "•" }]));
-    expect(getProgram().map((i) => i.type)).toEqual(["custom", "forms"]);
+    expect(getProgram().map((i) => i.type)).toEqual(["cursus", "custom", "forms"]);
     saveProgram([{ id: "a", type: "custom", label: "X", icon: "•" }]);
     expect(getProgram()).toHaveLength(1);
   });

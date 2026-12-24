@@ -6,6 +6,7 @@ import { UNITS, LEVELS, getPath, nextUnit, isUnlocked, pathStats } from "../lib/
 const AR = { fontFamily: "'Amiri Quran','Scheherazade New',serif" };
 
 export const TOOLS = [
+  { key: "cursus",   icon: "🧭", title: "Programme arabe",         sub: "De zéro à la lecture du Coran", color: "#E30613" },
   { key: "jouer",    icon: "🎮", title: "Jouer & apprendre",      sub: "Mot du jour, jeux, tracer", color: "#7C3AED" },
   { key: "recognize", icon: "🎧", title: "Reconnaître un verset", sub: "Récite : sourate + traduction", color: "#7C3AED" },
   { key: "prof",     icon: "🎙️", title: "Réciter & être corrigé", sub: "Le professeur écoute ta récitation", color: "#E30613" },

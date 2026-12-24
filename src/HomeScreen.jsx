@@ -126,7 +126,7 @@ function Module({ gradient, icon, title, sub, onClick, wide }) {
   );
 }
 
-export default function HomeScreen({ onNavigate, onOpenSettings, onOpenStats, onRecognize, adhkar, todayReading, words, bookmarksCount, kahf, program }) {
+export default function HomeScreen({ onNavigate, onOpenSettings, onOpenStats, onRecognize, adhkar, todayReading, words, bookmarksCount, kahf, program, rdv }) {
   const { done, goal, goalPct, goalItems, goalCustom, goalReached, today, streak, week, xp, level, settings } = useProgress();
   const friday = isKahfTime();
   const now = new Date();
@@ -168,6 +168,7 @@ export default function HomeScreen({ onNavigate, onOpenSettings, onOpenStats, on
         </div>
 
         {/* Mon programme du jour (raccourcis réglés à l'avance) */}
+        {rdv}
         {program}
 
         {/* Vendredi : Al-Kahf en premier */}

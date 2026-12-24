@@ -214,6 +214,8 @@ export function knownLetters(p = getPlay()) {
 
 /** Lettres proposées dans les jeux : les connues + 4 nouvelles (dans l'ordre de l'alphabet). */
 export function unlockedLetters(p = getPlay()) {
+  // Programme arabe : les jeux se limitent aux lettres de la journée (et des précédentes)
+  if (p.focusLetters?.length) return ABC.filter((l) => p.focusLetters.includes(l.ar));
   const known = new Set(knownLetters(p).map((l) => l.ar));
   const out = ABC.filter((l) => known.has(l.ar));
   for (const l of ABC) { if (out.length >= known.size + 4) break; if (!known.has(l.ar)) out.push(l); }
@@ -227,6 +229,7 @@ export function nextLetter(p = getPlay()) {
 
 /** Étape actuelle : choisie dans le profil, sinon déduite du niveau de départ et des progrès. */
 export function currentStage(p = getPlay()) {
+  if (p.focusLetters?.length) return "lettres";
   if (p.profile?.stage) return p.profile.stage;
   const level = p.profile?.level;
   if (level === "bien") return "mots";

@@ -8,7 +8,10 @@ import { localDayKey } from "./progress";
 const KEY = "daily_program_v1";
 const DONE_KEY = "daily_program_done_v1";
 
+const CURSUS_ITEM = { id: "d7", type: "cursus", label: "Programme arabe du jour", icon: "🧭" };
+
 export const DEFAULT_ITEMS = [
+  CURSUS_ITEM,
   { id: "d1", type: "adhkarTab", ref: "matin", label: "Adhkar du matin", icon: "🌅" },
   { id: "d2", type: "reading", label: "Lecture du jour (Khatm)", icon: "📅" },
   { id: "d3", type: "lesson", label: "Leçon du parcours (5 mots)", icon: "🎓" },
@@ -27,21 +30,24 @@ function write(key, val) {
 }
 
 export function getProgram() {
-  const saved = read(KEY, null);
-  if (!saved) return DEFAULT_ITEMS;
-  // Ajout unique du jeu des 4 formes dans un programme déjà réglé (l'utilisateur peut l'enlever ensuite)
+  let items = read(KEY, null);
+  if (!items) return DEFAULT_ITEMS;
+  let changed = false;
+  // Ajouts uniques dans un programme déjà réglé (l'utilisateur peut ensuite les retirer)
   if (!read("program_forms_added", false)) {
     write("program_forms_added", true);
-    if (!saved.some((it) => it.type === "forms")) {
-      const items = [...saved, { id: "d6", type: "forms", label: "Jeu des 4 formes des lettres", icon: "🔠" }];
-      write(KEY, items);
-      return items;
-    }
+    if (!items.some((it) => it.type === "forms")) { items = [...items, { id: "d6", type: "forms", label: "Jeu des 4 formes des lettres", icon: "🔠" }]; changed = true; }
   }
-  return saved;
+  if (!read("program_cursus_added", false)) {
+    write("program_cursus_added", true);
+    if (!items.some((it) => it.type === "cursus")) { items = [CURSUS_ITEM, ...items]; changed = true; }
+  }
+  if (changed) write(KEY, items);
+  return items;
 }
 export function saveProgram(items) {
   write("program_forms_added", true);
+  write("program_cursus_added", true);
   write(KEY, items);
 }
 
