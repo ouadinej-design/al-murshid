@@ -1,6 +1,6 @@
 // Contenu guidé du rendez-vous : dhikr du matin, 5 mots du jour, passage du Coran à lire.
 import { ADHKAR_MALIKITES, EMBEDDED_VERSES } from "../appData";
-import { UNITS, nextUnit } from "./path";
+import { UNITS, nextUnit, RANKED } from "./path";
 
 const KEY = "rdv_read_v1";
 const PER_DAY = 5;
@@ -40,3 +40,15 @@ export function commitReading(passage) {
   write(passage.end ? { s: read().s + 1, v: 0 } : passage.next);
 }
 export const verseAudioUrl = (s, v) => `https://everyayah.com/data/Alafasy_128kbps/${String(s).padStart(3, "0")}${String(v).padStart(3, "0")}.mp3`;
+
+/** Mots déjà appris à revoir le soir : d'abord ceux dont la révision est due, puis les plus récents. */
+export function reviewWords(n = 5, now = Date.now()) {
+  let cards = {};
+  try { cards = JSON.parse(localStorage.getItem("anki_cards") || "{}") || {}; } catch { /* */ }
+  const byId = new Map(RANKED.map((w) => [String(w.id), w]));
+  return Object.entries(cards)
+    .filter(([id, c]) => c?.reps > 0 && byId.has(String(id)))
+    .map(([id, c]) => ({ w: byId.get(String(id)), due: (c.nextReview || 0) <= now ? 0 : 1, at: c.nextReview || 0 }))
+    .sort((a, b) => a.due - b.due || (a.due ? b.at - a.at : a.at - b.at))
+    .slice(0, n).map((x) => x.w);
+}

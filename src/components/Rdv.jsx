@@ -6,7 +6,9 @@ import { FullScreen, AR, Flame, speak, vibrate } from "./play/shared";
 import { QuizRound, makeSounds, makeSyllables } from "./MethodGames";
 import { ABC, getPlay } from "../lib/play";
 import { makeOptions, completeUnit } from "../lib/path";
-import { dhikrMorning, todayWords, readingPassage, commitReading, verseAudioUrl } from "../lib/rdvContent";
+import Pic from "./Pic";
+import { getSoir, saveSoir, soirDoneToday, markSoirDone, skipSoir, canSnoozeSoir, snoozeSoir, dhikrSoir, markRecited } from "../lib/rdvSoir";
+import { dhikrMorning, todayWords, readingPassage, commitReading, verseAudioUrl, reviewWords } from "../lib/rdvContent";
 import { logActivity } from "../lib/progress";
 import {
   ANCHORS, PASS_SCORE, SESSION_QUESTIONS, getRdv, commit, disable, doneToday, markDone, skipToday, snooze, canSnooze, streakInfo,
@@ -51,23 +53,23 @@ function Step({ gate, n, total, title, children, footer, onClose }) {
 }
 
 /** Étape 1 : les dhikr du matin, à lire et à compter (on n'a pas besoin de les savoir par cœur). */
-function DhikrStep({ gate, n, total, onDone }) {
-  const list = useRef(dhikrMorning()).current;
+function DhikrStep({ gate, n, total, onDone, list: given, title = "Mes dhikr du matin", onItemDone }) {
+  const list = useRef(given || dhikrMorning()).current;
   const [i, setI] = useState(0);
   const [count, setCount] = useState(0);
   const d = list[i];
   const next = () => { if (i + 1 >= list.length) onDone(); else { setI(i + 1); setCount(0); } };
   const tap = () => {
     vibrate(15);
-    if (count + 1 >= d.repetition) { vibrate([40, 60, 40]); setCount(d.repetition); setTimeout(next, 350); } else setCount(count + 1);
+    if (count + 1 >= d.repetition) { vibrate([40, 60, 40]); onItemDone?.(d); setCount(d.repetition); setTimeout(next, 350); } else setCount(count + 1);
   };
   return (
-    <Step gate={gate} n={n} total={total} title="Mes dhikr du matin"
+    <Step gate={gate} n={n} total={total} title={title}
       footer={<div className="space-y-2">
         <button onClick={tap} className="w-full rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg active:scale-[0.98]">Réciter ({count}/{d.repetition})</button>
         <div className="grid grid-cols-2 gap-2">
           <button onClick={next} className="rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-bold text-slate-600">{i + 1 >= list.length ? "Terminer" : "Dhikr suivant →"}</button>
-          <button onClick={onDone} className="rounded-xl border border-vert/40 bg-vert/10 py-2.5 text-sm font-bold text-vert">J'ai fini mes dhikr ✅</button>
+          <button onClick={onDone} className="rounded-xl border border-vert/40 bg-vert/10 py-2.5 text-sm font-bold text-vert">J'ai fini mes dhikr</button>
         </div>
       </div>}>
       <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
@@ -87,11 +89,11 @@ function DhikrStep({ gate, n, total, onDone }) {
 }
 
 /** Étape : les 5 mots de la leçon du jour. */
-function WordsStep({ gate, n, total, data, onDone }) {
+function WordsStep({ gate, n, total, data, onDone, title, button }) {
   return (
-    <Step gate={gate} n={n} total={total} title={`Mes 5 mots · leçon ${data.unit + 1}`}
-      footer={<button onClick={onDone} className="w-full rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg">J'ai lu les 5 mots →</button>}>
-      <p className="mb-3 text-xs text-slate-500">Lis chaque mot à voix haute, touche 🔊 pour l'écouter. Tu seras interrogé dessus à la fin.</p>
+    <Step gate={gate} n={n} total={total} title={title || `Mes 5 mots · leçon ${data.unit + 1}`}
+      footer={<button onClick={onDone} className="w-full rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg">{button || "J'ai lu les 5 mots →"}</button>}>
+      <p className="mb-3 text-xs text-slate-500">Lis chaque mot à voix haute, touche pour l'écouter. Tu seras interrogé dessus à la fin.</p>
       <div className="space-y-2.5">
         {data.words.map((w) => (
           <div key={w.id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
@@ -176,7 +178,7 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
   if (phase === "read") return <ReadStep gate={gate} n={num("read")} total={total} passage={passage} onDone={() => { commitReading(passage); goNext("read"); }} />;
   if (phase === "quiz") {
     return (
-      <QuizRound title="📖 Quiz des mots" make={() => makeRdvQuestions(words?.words)} passScore={PASS_SCORE}
+      <QuizRound title="Quiz des mots" make={() => makeRdvQuestions(words?.words)} passScore={PASS_SCORE}
         onPass={(sc) => { if (!passed.current) { passed.current = true; setScore(sc); finish(sc); } }}
         onClose={() => setPhase(passed.current ? "done" : "quiz-retry")} />
     );
@@ -185,7 +187,6 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
     return (
       <Shell gate={gate} title="Rendez-vous" onClose={onClose}>
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <p className="text-5xl">🌱</p>
           <p className="mt-2 font-display text-xl font-extrabold">Encore un essai</p>
           <p className="mt-1 text-sm text-slate-500">Relis les mots, puis refais le quiz.</p>
           <button onClick={() => setPhase(words ? "words" : "quiz")} className="mt-5 w-full max-w-xs rounded-2xl bg-bleu py-3.5 font-display font-bold text-white">Revoir les mots</button>
@@ -201,7 +202,7 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
       <Shell gate={gate} title="Rendez-vous validé" onClose={onClose}>
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
           <Flame streak={i.streak} size={72} />
-          <h2 className="mt-3 font-display text-3xl font-extrabold">Masha'Allah ✅</h2>
+          <h2 className="mt-3 font-display text-3xl font-extrabold">Masha'Allah</h2>
           <p className="mt-1 text-lg font-bold text-vert">{i.streak} jour{i.streak > 1 ? "s" : ""} de suite</p>
           <p className="mt-2 max-w-xs text-sm text-slate-500">Dhikr, mots et lecture : c'est fait pour aujourd'hui. On se retrouve demain à {r.time}.</p>
           {r.friend.phone || r.friend.name ? (
@@ -210,7 +211,7 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
               <MessageCircle className="h-5 w-5" /> Prévenir {r.friend.name || "mon proche"}
             </a>
           ) : null}
-          {isAndroid() && <a href={androidAlarmLink(r.time, "Dhikr + Coran (10 min)")} className="mt-3 block w-full max-w-xs rounded-2xl border border-rouge/30 bg-rouge/10 py-3 text-center text-sm font-bold text-rouge">⏰ Programmer l'alarme de demain ({r.time})</a>}
+          {isAndroid() && <a href={androidAlarmLink(r.time, "Dhikr + Coran (10 min)")} className="mt-3 block w-full max-w-xs rounded-2xl border border-rouge/30 bg-rouge/10 py-3 text-center text-sm font-bold text-rouge">Programmer l'alarme de demain ({r.time})</a>}
           <button onClick={onClose} className="mt-3 w-full max-w-xs rounded-2xl bg-bleu py-3.5 font-display font-bold text-white">{gate ? "Entrer dans l'app" : "Fermer"}</button>
         </div>
       </Shell>
@@ -218,7 +219,7 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
   }
 
   const owed = pledgeOwed();
-  const label = { dhikr: "📿 Mes dhikr du matin", words: "🔤 Mes 5 mots du jour", read: `📖 Lecture : ${passage.name} ${passage.from}-${passage.to}`, quiz: "✅ Quiz sur les mots (4/5)" };
+  const label = { dhikr: "Mes dhikr du matin", words: "Mes 5 mots du jour", read: `Lecture : ${passage.name} ${passage.from}-${passage.to}`, quiz: "Quiz sur les mots (4/5)" };
   return (
     <Shell gate={gate} title="Mon rendez-vous" onClose={onClose}>
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
@@ -234,7 +235,7 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
           <Flame streak={info.streak} size={36} />
           <div className="text-left">
             <p className="font-display text-lg font-extrabold leading-tight">{info.streak} jour{info.streak > 1 ? "s" : ""}</p>
-            <p className="text-[11px] text-slate-500">{info.atRisk ? "⚠️ Hier manqué : ne rate pas 2 jours de suite" : "Ta série"}</p>
+            <p className="text-[11px] text-slate-500">{info.atRisk ? "Hier manqué : ne rate pas 2 jours de suite" : "Ta série"}</p>
           </div>
         </div>
         {owed > 0 && <p className="mt-2 text-xs font-semibold text-rouge">Gage à donner en sadaqa : {owed} €</p>}
@@ -297,7 +298,7 @@ export function RdvSetup({ onClose, onChange }) {
           </label>
           <label className="mt-2 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold">
             <input type="checkbox" checked={withDhikr} onChange={(e) => setWithDhikr(e.target.checked)} className="h-5 w-5" />
-            <span>📿 Commencer par mes dhikr (5 min) <span className="block text-[11px] font-normal text-slate-400">Je les fais déjà chaque jour : le Coran s'y accroche.</span></span>
+            <span>Commencer par mes dhikr (5 min) <span className="block text-[11px] font-normal text-slate-400">Je les fais déjà chaque jour : le Coran s'y accroche.</span></span>
           </label>
           <p className="mt-1 text-[11px] text-slate-400">Tu peux changer l'heure quand tu veux ici.</p>
         </section>
@@ -326,14 +327,14 @@ export function RdvSetup({ onClose, onChange }) {
           <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
             <h3 className="text-sm font-extrabold">Pour que ça tienne</h3>
             {isAndroid() && (
-              <a href={androidAlarmLink(time, r.withDhikr ? "Dhikr + Coran (10 min)" : "Rendez-vous Coran")} className="flex w-full items-center gap-2 rounded-xl bg-rouge/10 px-3 py-3 text-left text-sm font-bold text-rouge">⏰ Créer l'alarme sonore dans l'horloge ({time})</a>
+              <a href={androidAlarmLink(time, r.withDhikr ? "Dhikr + Coran (10 min)" : "Rendez-vous Coran")} className="flex w-full items-center gap-2 rounded-xl bg-rouge/10 px-3 py-3 text-left text-sm font-bold text-rouge">Créer l'alarme sonore dans l'horloge ({time})</a>
             )}
             <button onClick={downloadIcs} className="flex w-full items-center gap-2 rounded-xl bg-bleu/10 px-3 py-3 text-left text-sm font-bold text-bleu"><CalendarPlus className="h-5 w-5 shrink-0" />Ajouter au calendrier (rappel chaque jour)</button>
             {typeof Notification !== "undefined" && notif !== "granted" && (
               <button onClick={async () => setNotif(await Notification.requestPermission())} className="flex w-full items-center gap-2 rounded-xl bg-orange/10 px-3 py-3 text-left text-sm font-bold text-orange"><Bell className="h-5 w-5 shrink-0" />Autoriser les notifications</button>
             )}
             <a href={waLink(phone, askMessage({ ...r, friend: { name, phone }, time }))} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-xl bg-[#25D366]/15 px-3 py-3 text-sm font-bold text-[#128C7E]"><MessageCircle className="h-5 w-5 shrink-0" />Demander à {name || "un proche"} de me suivre</a>
-            {pledgeOwed() > 0 && <button onClick={() => { payPledge(pledgeOwed()); onChange?.(); setSaved(true); }} className="w-full rounded-xl bg-vert/10 px-3 py-3 text-sm font-bold text-vert">J'ai donné {pledgeOwed()} € en sadaqa ✅</button>}
+            {pledgeOwed() > 0 && <button onClick={() => { payPledge(pledgeOwed()); onChange?.(); setSaved(true); }} className="w-full rounded-xl bg-vert/10 px-3 py-3 text-sm font-bold text-vert">J'ai donné {pledgeOwed()} € en sadaqa </button>}
             <p className="text-center text-[11px] text-slate-400">{missedDays()} jour{missedDays() > 1 ? "s" : ""} manqué{missedDays() > 1 ? "s" : ""} depuis le début</p>
             <button onClick={() => { disable(); setSaved(false); onChange?.(); }} className="w-full py-2 text-xs font-bold text-slate-400">Désactiver l'engagement</button>
           </section>
@@ -365,12 +366,125 @@ export function RdvCard({ tick, onSetup, onStart }) {
         <Flame streak={info.streak} size={44} />
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{anchor?.icon} {anchor?.label} · {r.time}</p>
-          <p className="font-display text-lg font-extrabold leading-tight">{done ? "Rendez-vous fait ✅" : "Dhikr + Coran du jour"}</p>
-          <p className="text-xs text-slate-500">{info.streak} jour{info.streak > 1 ? "s" : ""} de suite{info.atRisk && !done ? " · ⚠️ ne rate pas 2 jours" : ""}</p>
+          <p className="font-display text-lg font-extrabold leading-tight">{done ? "Rendez-vous fait " : "Dhikr + Coran du jour"}</p>
+          <p className="text-xs text-slate-500">{info.streak} jour{info.streak > 1 ? "s" : ""} de suite{info.atRisk && !done ? " · ne rate pas 2 jours" : ""}</p>
         </div>
         <button onClick={onSetup} className="text-[11px] font-bold text-slate-400">Régler</button>
       </div>
       {!done && <button onClick={onStart} className="mt-3 w-full rounded-2xl bg-vert py-3 font-display font-bold text-white">Faire mon rendez-vous</button>}
+    </section>
+  );
+}
+
+
+/** Rendez-vous du soir : les dhikr de l'après-midi/soir, à lire et à compter. */
+export function SoirFlow({ gate = false, onClose, onChange }) {
+  const list = useRef(dhikrSoir()).current;
+  const words = useRef(reviewWords(5)).current;
+  const steps = useRef(["dhikr", ...(words.length ? ["revoir", "quiz"] : [])]).current;
+  const [phase, setPhase] = useState("intro");
+  const [secs, setSecs] = useState(10);
+  const passed = useRef(false);
+  useEffect(() => {
+    if (!gate || phase !== "intro" || secs <= 0) return undefined;
+    const id = setTimeout(() => setSecs((x) => x - 1), 1000);
+    return () => clearTimeout(id);
+  }, [gate, phase, secs]);
+  const goNext = (cur) => { const k = steps.indexOf(cur); setPhase(k + 1 < steps.length ? steps[k + 1] : "done"); };
+  const finish = () => { markSoirDone(); logActivity("adhkar"); onChange?.(); };
+  const total = steps.length;
+  if (phase === "dhikr") {
+    return <DhikrStep gate={gate} n={1} total={total} list={list} title="Mes dhikr du soir" onItemDone={markRecited}
+      onDone={() => { if (steps.length === 1) { finish(); setPhase("done"); } else goNext("dhikr"); }} />;
+  }
+  if (phase === "revoir") return <WordsStep gate={gate} n={2} total={total} data={{ unit: -1, words }} title="Je revois mes mots du Coran" button="J'ai relu mes mots, au quiz →" onDone={() => goNext("revoir")} />;
+  if (phase === "quiz") {
+    return (
+      <QuizRound title="Quiz de révision" make={() => makeRdvQuestions(words)} passScore={Math.min(PASS_SCORE, words.length)}
+        onPass={() => { if (!passed.current) { passed.current = true; finish(); } }}
+        onClose={() => setPhase(passed.current ? "done" : "retry")} />
+    );
+  }
+  if (phase === "retry") {
+    return (
+      <Shell gate={gate} title="Dhikr du soir" onClose={onClose}>
+        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+          <p className="font-display text-xl font-extrabold">Encore un essai</p>
+          <p className="mt-1 text-sm text-slate-500">Relis les mots, puis refais le quiz.</p>
+          <button onClick={() => setPhase("revoir")} className="mt-5 w-full max-w-xs rounded-2xl bg-bleu py-3.5 font-display font-bold text-white">Revoir les mots</button>
+          <button onClick={() => setPhase("quiz")} className="mt-2 w-full max-w-xs rounded-2xl bg-vert py-3.5 font-display font-bold text-white">Refaire le quiz</button>
+        </div>
+      </Shell>
+    );
+  }
+  if (phase === "done") {
+    return (
+      <Shell gate={gate} title="Dhikr du soir" onClose={onClose}>
+        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+          <SunsetArt />
+          <h2 className="mt-3 font-display text-3xl font-extrabold">Masha'Allah</h2>
+          <p className="mt-2 max-w-xs text-sm text-slate-500">Dhikr et révision des mots : c'est fait pour ce soir. On se retrouve demain à {getSoir().time}.</p>
+          <button onClick={onClose} className="mt-6 w-full max-w-xs rounded-2xl bg-bleu py-3.5 font-display font-bold text-white">{gate ? "Entrer dans l'app" : "Fermer"}</button>
+        </div>
+      </Shell>
+    );
+  }
+  const label = { dhikr: "Mes dhikr du soir", revoir: "Je relis mes mots du Coran", quiz: "Quiz de révision" };
+  return (
+    <Shell gate={gate} title="Dhikr du soir" onClose={onClose}>
+      <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+        <SunsetArt />
+        <h2 className="mt-2 font-display text-2xl font-extrabold">C'est l'heure de ton rendez-vous du soir</h2>
+        <p className="mt-1 max-w-xs text-sm text-slate-500">Tout est guidé, pas besoin de savoir par cœur.</p>
+        <ol className="mt-4 w-full max-w-xs space-y-1.5 text-left">
+          {steps.map((p, k) => (
+            <li key={p} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-vert/10 text-xs text-vert">{k + 1}</span>{label[p]}</li>
+          ))}
+        </ol>
+        <button onClick={() => setPhase("dhikr")} className="mt-6 w-full max-w-xs rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg">Commencer</button>
+        {gate && (
+          <div className="mt-4 flex w-full max-w-xs flex-col gap-2">
+            {canSnoozeSoir() && <button onClick={() => { snoozeSoir(); onChange?.(); onClose?.(); }} className="rounded-2xl border border-slate-200 bg-white py-3 text-sm font-bold text-slate-600">Dans 30 minutes (une seule fois)</button>}
+            <button disabled={secs > 0} onClick={() => { skipSoir(); onChange?.(); onClose?.(); }} className="rounded-2xl py-2 text-xs font-bold text-slate-400 disabled:opacity-40">
+              {secs > 0 ? `Je saute ce soir… (${secs})` : "Je saute ce soir"}
+            </button>
+          </div>
+        )}
+      </div>
+    </Shell>
+  );
+}
+
+/** Illustration : coucher de soleil sur une mosquée. */
+function SunsetArt({ size = 96 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="34" r="22" fill="#FFD100" opacity=".35"/><circle cx="32" cy="34" r="14" fill="#F58220"/>
+      <path d="M6 58 V44 h8 v-6 q4 -8 8 0 v6 h6 v-10 q4 -12 8 0 v10 h6 v-6 q4 -8 8 0 v6 h8 v14z" fill="#0F4C9B"/>
+      <rect x="10" y="26" width="3" height="18" fill="#0F4C9B"/><rect x="51" y="26" width="3" height="18" fill="#0F4C9B"/>
+    </svg>
+  );
+}
+
+/** Carte d'accueil du rendez-vous du soir (heure modifiable). */
+export function SoirCard({ tick, onStart }) {
+  const r = getSoir();
+  const done = soirDoneToday();
+  void tick;
+  const [time, setTime] = useState(r.time);
+  return (
+    <section className={`rounded-3xl border-2 p-4 ${done ? "border-vert bg-vert/5" : "border-orange bg-white"}`}>
+      <div className="flex items-center gap-3">
+        <SunsetArt size={44}/>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Dhikr du soir · {r.enabled ? r.time : "désactivé"}</p>
+          <p className="font-display text-lg font-extrabold leading-tight">{done ? "Dhikr du soir faits" : "Mes dhikr du soir"}</p>
+        </div>
+        <input type="time" value={time} aria-label="Heure des dhikr du soir"
+          onChange={(e) => { setTime(e.target.value); if (e.target.value) saveSoir({ time: e.target.value, enabled: true }); }}
+          className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold" />
+      </div>
+      {!done && <button onClick={onStart} className="mt-3 w-full rounded-2xl bg-vert py-3 font-display font-bold text-white">Faire mon rendez-vous du soir</button>}
     </section>
   );
 }

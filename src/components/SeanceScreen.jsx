@@ -6,6 +6,7 @@ import { ABC, recordLetter } from "../lib/play";
 import { colorOf, useColorMode } from "../lib/letterColors";
 import { logActivity } from "../lib/progress";
 import { MNEMO } from "../lib/cursus";
+import Pic from "./Pic";
 import { PICTURE, NAME_ECHO, GROUPS, PARTS, TOTAL_MIN, SOUND_HOOK, dotText, deckFor, partLetters, groupOf, finishSeance } from "../lib/seance";
 
 const byAr = (ar) => ABC.find((l) => l.ar === ar);
@@ -46,13 +47,13 @@ function LetterCard({ ar, big = false }) {
         className={`flex shrink-0 items-center justify-center rounded-2xl ${big ? "h-24 w-24 text-7xl" : "h-16 w-16 text-5xl"}`}
         style={{ ...AR, color: colorOf(ar, mode), background: `${colorOf(ar, mode)}14` }}>{ar}</button>
       <div className="flex w-14 shrink-0 flex-col items-center" aria-label={PICTURE[ar][1]}>
-        <span className="text-4xl leading-none">{PICTURE[ar][0]}</span>
+        <Pic ar={ar} size={44}/>
         <span className="mt-0.5 text-[10px] font-bold text-slate-500">{PICTURE[ar][1]}</span>
       </div>
       <div className="min-w-0 flex-1">
         <p className="font-display text-base font-extrabold">{l.name} <span className="text-xs font-medium text-slate-400">· {dotText(ar)}</span></p>
         <p className="text-xs leading-snug text-slate-700">🔊 {SOUND_HOOK[ar]}</p>
-        {NAME_ECHO[ar] && <p className="text-xs font-semibold leading-snug text-bleu">🗣️ {NAME_ECHO[ar]}</p>}
+        {NAME_ECHO[ar] && <p className="text-xs font-semibold leading-snug text-bleu">{NAME_ECHO[ar]}</p>}
         <p className="text-[11px] leading-snug text-slate-500">✏️ {MNEMO[ar]}</p>
       </div>
     </div>
@@ -211,10 +212,10 @@ export default function SeanceScreen({ onClose, onFinish }) {
         <p className="mt-1 text-right text-[11px] text-slate-400">{pos + 1}/{deck.length}</p>
         <p className="mt-2 text-sm font-semibold text-slate-600">✍️ Écris la lettre sur ton papier :</p>
         <div className="mt-2 rounded-3xl border border-slate-200 bg-white p-5 text-center shadow-sm">
-          <p className="text-7xl leading-none">{PICTURE[ar][0]}</p>
+          <div className="flex justify-center"><Pic ar={ar} size={96}/></div>
           <p className="mt-1 font-display text-3xl font-extrabold">{l.name}</p>
           <p className="text-sm text-slate-500">« {l.sound} » · {SOUND_HOOK[ar]}</p>
-          {NAME_ECHO[ar] && <p className="mt-1 text-xs font-semibold text-bleu">🗣️ {NAME_ECHO[ar]}</p>}
+          {NAME_ECHO[ar] && <p className="mt-1 text-xs font-semibold text-bleu">{NAME_ECHO[ar]}</p>}
           {!shown ? (
             <button onClick={() => { setShown(true); speak(ar, 0.5); }} className="mt-5 w-full rounded-2xl border-2 border-dashed border-bleu/40 py-8 text-sm font-bold text-bleu">Voir la lettre pour vérifier</button>
           ) : (

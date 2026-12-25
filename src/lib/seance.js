@@ -71,14 +71,14 @@ export const PICTURE = {
 
 /** Quand le NOM de la lettre sonne comme un mot connu : on s'en sert comme astuce. */
 export const NAME_ECHO = {
-  "ج": "Jīm sonne comme « gym » : la salle de sport, l'haltère 🏋️",
-  "ص": "Ṣād sonne comme « sad » (triste en anglais) 😢",
-  "ض": "Ḍād sonne comme « dad » (papa en anglais) 👨",
-  "ع": "ʿAyn sonne comme « eye » (œil en anglais) 👁️",
-  "ق": "Qāf sonne comme « café » ☕",
-  "و": "Wāw sonne comme « wow ! » 😮",
-  "ث": "Thā sonne comme « thé » 🍵 (mais avec la langue entre les dents)",
-  "د": "Dāl sonne comme « dal » (plat de lentilles) 🍲",
+  "ج": "Jīm sonne comme « gym » : la salle de sport",
+  "ص": "Ṣād sonne comme « sad » (triste en anglais)",
+  "ض": "Ḍād sonne comme « dad » (papa en anglais)",
+  "ع": "ʿAyn sonne comme « eye » (œil en anglais)",
+  "ق": "Qāf sonne comme « café »",
+  "و": "Wāw sonne comme « wow ! »",
+  "ث": "Thā sonne comme « thé » (mais avec la langue entre les dents)",
+  "د": "Dāl sonne comme « dal » (plat de lentilles)",
 };
 
 export function groupOf(ar) { return GROUPS.find((g) => g.letters.includes(ar)) || null; }
