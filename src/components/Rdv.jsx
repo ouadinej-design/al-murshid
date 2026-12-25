@@ -1,18 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { CalendarPlus, MessageCircle, Bell } from "lucide-react";
-import { FullScreen, AR, Flame } from "./play/shared";
+import { CalendarPlus, MessageCircle, Bell, Volume2 } from "lucide-react";
+import { FullScreen, AR, Flame, speak, vibrate } from "./play/shared";
 import { QuizRound, makeSounds, makeSyllables } from "./MethodGames";
 import { ABC, getPlay } from "../lib/play";
+import { makeOptions, completeUnit } from "../lib/path";
+import { dhikrMorning, todayWords, readingPassage, commitReading, verseAudioUrl } from "../lib/rdvContent";
 import { logActivity } from "../lib/progress";
 import {
-  ANCHORS, PASS_SCORE, getRdv, commit, disable, doneToday, markDone, skipToday, snooze, canSnooze, streakInfo,
+  ANCHORS, PASS_SCORE, SESSION_QUESTIONS, getRdv, commit, disable, doneToday, markDone, skipToday, snooze, canSnooze, streakInfo,
   missedDays, pledgeOwed, payPledge, buildIcs, androidAlarmLink, isAndroid, waLink, doneMessage, askMessage,
 } from "../lib/rdv";
 
-/** 5 questions : 3 « son → lettre » sur les lettres les moins sues, 2 syllabes. */
-export function makeRdvQuestions() {
+/** 5 questions sur les 5 mots du jour (sinon, repli sur les lettres les moins sues). */
+export function makeRdvQuestions(words) {
+  if (words?.length) {
+    return words.map((w) => ({
+      prompt: "Que veut dire ce mot ?",
+      display: <p dir="rtl" className="text-6xl leading-[1.5]" style={AR}>{w.ar}</p>,
+      options: makeOptions(w, "fr").map((o) => ({ id: String(o.id), label: o.fr })),
+      answer: String(w.id), speak: w.ar,
+      explain: `${w.ar} (${w.tr}) = ${w.fr}`,
+    }));
+  }
   const counts = getPlay().letters || {};
   const weak = ABC.map((l, i) => ({ l, i, c: counts[l.ar] || 0 })).sort((a, b) => a.c - b.c || a.i - b.i).slice(0, 3).map((x) => x.l);
   return [...makeSounds(weak, 3), ...makeSyllables(2, weak.map((l) => l.ar))];
@@ -26,17 +37,124 @@ function Shell({ gate, title, onClose, children }) {
   );
 }
 
+function Step({ gate, n, total, title, children, footer, onClose }) {
+  return (
+    <Shell gate={gate} title={title} onClose={onClose}>
+      <div className="flex min-h-full flex-1 flex-col px-5 pb-6 pt-6">
+        <p className="text-[11px] font-extrabold uppercase tracking-wider text-vert">Étape {n} sur {total}</p>
+        <h2 className="font-display text-2xl font-extrabold">{title}</h2>
+        <div className="mt-3 flex-1">{children}</div>
+        <div className="sticky bottom-0 -mx-5 mt-4 bg-creme px-5 pb-1 pt-3">{footer}</div>
+      </div>
+    </Shell>
+  );
+}
+
+/** Étape 1 : les dhikr du matin, à lire et à compter (on n'a pas besoin de les savoir par cœur). */
+function DhikrStep({ gate, n, total, onDone }) {
+  const list = useRef(dhikrMorning()).current;
+  const [i, setI] = useState(0);
+  const [count, setCount] = useState(0);
+  const d = list[i];
+  const next = () => { if (i + 1 >= list.length) onDone(); else { setI(i + 1); setCount(0); } };
+  const tap = () => {
+    vibrate(15);
+    if (count + 1 >= d.repetition) { vibrate([40, 60, 40]); setCount(d.repetition); setTimeout(next, 350); } else setCount(count + 1);
+  };
+  return (
+    <Step gate={gate} n={n} total={total} title="Mes dhikr du matin"
+      footer={<div className="space-y-2">
+        <button onClick={tap} className="w-full rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg active:scale-[0.98]">Réciter ({count}/{d.repetition})</button>
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={next} className="rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-bold text-slate-600">{i + 1 >= list.length ? "Terminer" : "Dhikr suivant →"}</button>
+          <button onClick={onDone} className="rounded-xl border border-vert/40 bg-vert/10 py-2.5 text-sm font-bold text-vert">J'ai fini mes dhikr ✅</button>
+        </div>
+      </div>}>
+      <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
+        <span>Dhikr {i + 1} / {list.length}</span>
+        <button onClick={() => speak(d.arabic, 0.6)} className="rounded-full bg-bleu/10 p-2 text-bleu" aria-label="Écouter"><Volume2 className="h-4 w-4" /></button>
+      </div>
+      <div className="rounded-3xl border border-slate-200 bg-white p-4 text-center shadow-sm">
+        <p className="text-[11px] font-extrabold uppercase tracking-wider text-vert">{d.title.replace(/^\d+\.\s*/, "")}</p>
+        <p dir="rtl" className="mt-3 text-3xl leading-[2.1]" style={AR}>{d.arabic}</p>
+        <p className="mt-2 text-sm italic leading-relaxed text-slate-500">{d.transliteration}</p>
+        <p className="mt-3 text-sm leading-relaxed text-slate-700">{d.french}</p>
+        {d.benefice && <p className="mt-3 rounded-xl bg-jaune/20 p-2 text-xs text-[#8B6914]">{d.benefice}</p>}
+        {d.source && <p className="mt-2 text-[10px] text-slate-400">{d.source}</p>}
+      </div>
+    </Step>
+  );
+}
+
+/** Étape : les 5 mots de la leçon du jour. */
+function WordsStep({ gate, n, total, data, onDone }) {
+  return (
+    <Step gate={gate} n={n} total={total} title={`Mes 5 mots · leçon ${data.unit + 1}`}
+      footer={<button onClick={onDone} className="w-full rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg">J'ai lu les 5 mots →</button>}>
+      <p className="mb-3 text-xs text-slate-500">Lis chaque mot à voix haute, touche 🔊 pour l'écouter. Tu seras interrogé dessus à la fin.</p>
+      <div className="space-y-2.5">
+        {data.words.map((w) => (
+          <div key={w.id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+            <p dir="rtl" className="w-28 shrink-0 text-center text-3xl leading-[1.6]" style={AR}>{w.ar}</p>
+            <div className="min-w-0 flex-1"><p className="text-sm font-bold text-bleu">{w.tr}</p><p className="text-sm text-slate-700">{w.fr}</p></div>
+            <button onClick={() => speak(w.ar, 0.6)} className="rounded-full bg-bleu/10 p-2 text-bleu" aria-label="Écouter"><Volume2 className="h-4 w-4" /></button>
+          </div>
+        ))}
+      </div>
+    </Step>
+  );
+}
+
+/** Étape : lecture du passage du jour (suite du précédent), avec écoute verset par verset. */
+function ReadStep({ gate, n, total, passage, onDone }) {
+  const audio = useRef(null);
+  const [playing, setPlaying] = useState(null);
+  useEffect(() => () => { audio.current?.pause(); }, []);
+  const playFrom = (k) => {
+    audio.current?.pause();
+    const v = passage.verses[k];
+    if (!v) { setPlaying(null); return; }
+    const a = new Audio(verseAudioUrl(passage.surah, v.number));
+    audio.current = a; setPlaying(k);
+    a.onended = () => playFrom(k + 1); a.onerror = () => setPlaying(null);
+    a.play().catch(() => setPlaying(null));
+  };
+  return (
+    <Step gate={gate} n={n} total={total} title={`Lecture · ${passage.name} ${passage.from}-${passage.to}`}
+      footer={<button onClick={onDone} className="w-full rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg">J'ai lu le passage →</button>}>
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-xs text-slate-500">Lis à voix haute, puis écoute pour te corriger.</p>
+        <button onClick={() => (playing == null ? playFrom(0) : (audio.current?.pause(), setPlaying(null)))} className="flex items-center gap-1 rounded-full bg-bleu px-3 py-1.5 text-xs font-bold text-white">
+          {playing == null ? <><Volume2 className="h-4 w-4" /> Écouter</> : "⏸ Pause"}
+        </button>
+      </div>
+      <div className="space-y-2.5">
+        {passage.verses.map((v, k) => (
+          <div key={v.number} className={`rounded-2xl border bg-white p-3 ${playing === k ? "border-bleu" : "border-slate-200"}`}>
+            <p dir="rtl" className="text-right text-3xl leading-[2.2]" style={AR}>{v.arabic} <span className="text-sm text-slate-400">﴿{v.number}﴾</span></p>
+            <p className="mt-1 text-xs italic text-slate-500">{v.transliteration}</p>
+            <p className="mt-1 text-sm text-slate-700">{v.french}</p>
+          </div>
+        ))}
+      </div>
+    </Step>
+  );
+}
+
 /**
- * Le rendez-vous : intro → 5 questions (il faut 4/5) → bravo.
+ * Le rendez-vous guidé : dhikr → 5 mots → lecture du Coran → quiz sur les mots (4/5 pour valider).
  * En mode « porte » (gate) l'app reste bloquée tant que ce n'est pas validé.
  */
 export function RdvFlow({ gate = false, onClose, onChange }) {
-  const [phase, setPhase] = useState("intro");
-  const [secs, setSecs] = useState(12);
-  const [dhikrOk, setDhikrOk] = useState(false);
-  const passed = useRef(false);
   const r = getRdv();
   const info = streakInfo();
+  const words = useRef(todayWords()).current;
+  const passage = useRef(readingPassage()).current;
+  const steps = useRef([...(r.withDhikr ? ["dhikr"] : []), ...(words ? ["words"] : []), "read", "quiz"]).current;
+  const [phase, setPhase] = useState("intro"); // intro | <étape> | done
+  const [secs, setSecs] = useState(12);
+  const [score, setScore] = useState(0);
+  const passed = useRef(false);
 
   useEffect(() => {
     if (!gate || phase !== "intro" || secs <= 0) return undefined;
@@ -44,13 +162,36 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
     return () => clearTimeout(id);
   }, [gate, phase, secs]);
 
-  const finish = () => { markDone(); logActivity("lessons"); onChange?.(); };
+  const goNext = (cur) => { const k = steps.indexOf(cur); setPhase(k + 1 < steps.length ? steps[k + 1] : "done"); };
+  const finish = (sc) => {
+    markDone(); logActivity("lessons");
+    if (words) completeUnit(words.unit, sc / SESSION_QUESTIONS);
+    onChange?.();
+  };
+  const total = steps.length;
+  const num = (p) => steps.indexOf(p) + 1;
 
-  if (phase === "session") {
+  if (phase === "dhikr") return <DhikrStep gate={gate} n={num("dhikr")} total={total} onDone={() => goNext("dhikr")} />;
+  if (phase === "words") return <WordsStep gate={gate} n={num("words")} total={total} data={words} onDone={() => goNext("words")} />;
+  if (phase === "read") return <ReadStep gate={gate} n={num("read")} total={total} passage={passage} onDone={() => { commitReading(passage); goNext("read"); }} />;
+  if (phase === "quiz") {
     return (
-      <QuizRound title="📖 Mon rendez-vous" make={makeRdvQuestions} passScore={PASS_SCORE}
-        onPass={() => { if (!passed.current) { passed.current = true; finish(); } }}
-        onClose={() => setPhase(passed.current ? "done" : "intro")} />
+      <QuizRound title="📖 Quiz des mots" make={() => makeRdvQuestions(words?.words)} passScore={PASS_SCORE}
+        onPass={(sc) => { if (!passed.current) { passed.current = true; setScore(sc); finish(sc); } }}
+        onClose={() => setPhase(passed.current ? "done" : "quiz-retry")} />
+    );
+  }
+  if (phase === "quiz-retry") {
+    return (
+      <Shell gate={gate} title="Rendez-vous" onClose={onClose}>
+        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+          <p className="text-5xl">🌱</p>
+          <p className="mt-2 font-display text-xl font-extrabold">Encore un essai</p>
+          <p className="mt-1 text-sm text-slate-500">Relis les mots, puis refais le quiz.</p>
+          <button onClick={() => setPhase(words ? "words" : "quiz")} className="mt-5 w-full max-w-xs rounded-2xl bg-bleu py-3.5 font-display font-bold text-white">Revoir les mots</button>
+          <button onClick={() => setPhase("quiz")} className="mt-2 w-full max-w-xs rounded-2xl bg-vert py-3.5 font-display font-bold text-white">Refaire le quiz</button>
+        </div>
+      </Shell>
     );
   }
 
@@ -62,7 +203,7 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
           <Flame streak={i.streak} size={72} />
           <h2 className="mt-3 font-display text-3xl font-extrabold">Masha'Allah ✅</h2>
           <p className="mt-1 text-lg font-bold text-vert">{i.streak} jour{i.streak > 1 ? "s" : ""} de suite</p>
-          <p className="mt-2 max-w-xs text-sm text-slate-500">C'est fait pour aujourd'hui. Le plus dur, c'est de revenir demain : on se retrouve à {r.time}.</p>
+          <p className="mt-2 max-w-xs text-sm text-slate-500">Dhikr, mots et lecture : c'est fait pour aujourd'hui. On se retrouve demain à {r.time}.</p>
           {r.friend.phone || r.friend.name ? (
             <a href={waLink(r.friend.phone, doneMessage(r, i.streak))} target="_blank" rel="noreferrer"
               className="mt-5 flex w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-[#25D366] py-3.5 font-display font-bold text-white">
@@ -77,18 +218,18 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
   }
 
   const owed = pledgeOwed();
+  const label = { dhikr: "📿 Mes dhikr du matin", words: "🔤 Mes 5 mots du jour", read: `📖 Lecture : ${passage.name} ${passage.from}-${passage.to}`, quiz: "✅ Quiz sur les mots (4/5)" };
   return (
     <Shell gate={gate} title="Mon rendez-vous" onClose={onClose}>
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
         <p dir="rtl" className="text-4xl leading-[1.6]" style={AR}>بِسْمِ اللَّهِ</p>
         <h2 className="mt-2 font-display text-2xl font-extrabold">C'est l'heure de ton rendez-vous</h2>
-        <p className="mt-1 max-w-xs text-sm text-slate-500">{r.withDhikr ? "10 minutes : tes dhikr, puis 5 questions de Coran (il faut 4 bonnes réponses)." : `${r.minutes} minutes seulement : 5 questions, il faut 4 bonnes réponses.`} {gate ? "L'app s'ouvre ensuite." : ""}</p>
-        {r.withDhikr && (
-          <button onClick={() => setDhikrOk((v) => !v)} className={`mt-4 flex w-full max-w-xs items-center gap-3 rounded-2xl border-2 p-3 text-left ${dhikrOk ? "border-vert bg-vert/10" : "border-slate-200 bg-white"}`}>
-            <span className="text-2xl">{dhikrOk ? "✅" : "📿"}</span>
-            <span><span className="block text-sm font-extrabold">1. Mes dhikr (5 min)</span><span className="block text-xs text-slate-500">{dhikrOk ? "Fait, qu'Allah l'accepte" : "Fais-les, puis touche ici pour valider"}</span></span>
-          </button>
-        )}
+        <p className="mt-1 max-w-xs text-sm text-slate-500">Tout est guidé : tu lis, tu écoutes, tu apprends. {gate ? "L'app s'ouvre ensuite." : ""}</p>
+        <ol className="mt-4 w-full max-w-xs space-y-1.5 text-left">
+          {steps.map((p, k) => (
+            <li key={p} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-vert/10 text-xs text-vert">{k + 1}</span>{label[p]}</li>
+          ))}
+        </ol>
         <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5">
           <Flame streak={info.streak} size={36} />
           <div className="text-left">
@@ -97,7 +238,7 @@ export function RdvFlow({ gate = false, onClose, onChange }) {
           </div>
         </div>
         {owed > 0 && <p className="mt-2 text-xs font-semibold text-rouge">Gage à donner en sadaqa : {owed} €</p>}
-        <button disabled={r.withDhikr && !dhikrOk} onClick={() => setPhase("session")} className="mt-4 w-full max-w-xs rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg disabled:opacity-40">{r.withDhikr ? "2. Les 5 questions de Coran" : "Commencer (5 min)"}</button>
+        <button onClick={() => setPhase(steps[0])} className="mt-5 w-full max-w-xs rounded-2xl bg-vert py-4 font-display text-lg font-extrabold text-white shadow-lg">Commencer</button>
         {gate && (
           <div className="mt-4 flex w-full max-w-xs flex-col gap-2">
             {canSnooze() && <button onClick={() => { snooze(); onChange?.(); onClose?.(); }} className="rounded-2xl border border-slate-200 bg-white py-3 text-sm font-bold text-slate-600">Dans 30 minutes (une seule fois)</button>}
