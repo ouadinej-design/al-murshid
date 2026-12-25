@@ -15,8 +15,7 @@ import RecognizeVerse from "./components/RecognizeVerse";
 import DailyProgram from "./components/DailyProgram";
 import ProgramEditor from "./components/ProgramEditor";
 import { RdvFlow, RdvSetup, RdvCard, SoirFlow, SoirCard } from "./components/Rdv";
-import { soirGateDue } from "./lib/rdvSoir";
-import { gateDue as rdvGateDue } from "./lib/rdv";
+import DayChain from "./components/DayChain";
 import { getProgram, todayItems, getManualDone, setManualDone } from "./lib/program";
 import { getPlay, formsMastered } from "./lib/play";
 import { doneToday as cursusDoneToday, currentDay as cursusDay, progress as cursusProgress } from "./lib/cursus";
@@ -1957,13 +1956,11 @@ export default function App() {
   const [dayKey, setDayKey] = useState(localDayKey);
   // ── Rendez-vous quotidien : la « porte » se referme tant que les 5 minutes ne sont pas faites
   const [rdvTick, setRdvTick] = useState(0);
-  const [rdvGate, setRdvGate] = useState(() => rdvGateDue());
   const [rdvSetup, setRdvSetup] = useState(false);
   const [rdvManual, setRdvManual] = useState(false);
-  const [soirGate, setSoirGate] = useState(() => soirGateDue());
   const [soirManual, setSoirManual] = useState(false);
   // la porte, une fois ouverte, ne se referme que par onClose (pas dès que le quiz est validé)
-  const rdvRefresh = useCallback(() => { setRdvTick((t) => t + 1); setRdvGate((g) => g || rdvGateDue()); setSoirGate((g) => g || soirGateDue()); }, []);
+  const rdvRefresh = useCallback(() => { setRdvTick((t) => t + 1); }, []);
   useEffect(() => {
     const id = setInterval(rdvRefresh, 20000);
     document.addEventListener("visibilitychange", rdvRefresh);
@@ -2196,8 +2193,7 @@ export default function App() {
             className={`h-full overflow-y-auto ${page === "adhkar" ? "bg-white" : ""}`}>
             {page === "home" && homeData && (
               <HomeScreen onNavigate={navigate} onOpenSettings={() => setSettingsOpen(true)} onOpenStats={() => setStatsOpen(true)} onRecognize={() => setRecognizeOpen(true)} {...homeData}
-                rdv={<><RdvCard tick={rdvTick} onSetup={() => setRdvSetup(true)} onStart={() => setRdvManual(true)}/><div className="mt-3"><SoirCard tick={rdvTick} onStart={() => setSoirManual(true)}/></div></>}
-                program={<DailyProgram rows={programRows} onRun={runProgramItem} onToggle={toggleProgramItem} onEdit={() => setProgramEdit(true)} onReset={resetProgramToday}/>}
+                rdv={<DayChain rows={programRows} tick={rdvTick} onRun={runProgramItem} onToggle={toggleProgramItem} onEditProgram={() => setProgramEdit(true)} onStartMatin={() => setRdvManual(true)} onStartSoir={() => setSoirManual(true)}/>}
                 kahf={{ isRead: fridayKahf.isReadThisWeek, markRead: () => { if (!fridayKahf.isReadThisWeek) logActivity("reading"); fridayKahf.markRead(); }, total: fridayKahf.totalFridays,
                   open: () => openSurah(18, 1), learn: () => navigate("learn", { tab: "prof", surah: 18, mode: "verse" }) }}/>
             )}
@@ -2237,10 +2233,8 @@ export default function App() {
 
       <StatsPanel isOpen={statsOpen} onClose={() => setStatsOpen(false)} onNavigate={navigate} onOpenSettings={() => setSettingsOpen(true)}
         counts={counts} fridayKahf={fridayKahf} juzProgram={juzProgram} resetChecked={resetChecked} {...statsData}/>
-      {rdvGate && !rdvSetup && <RdvFlow gate onChange={rdvRefresh} onClose={() => { rdvRefresh(); setRdvGate(false); }}/>}
-      {rdvManual && !rdvGate && <RdvFlow onChange={rdvRefresh} onClose={() => { setRdvManual(false); rdvRefresh(); }}/>}
-      {soirGate && !rdvGate && !rdvSetup && <SoirFlow gate onChange={rdvRefresh} onClose={() => { rdvRefresh(); setSoirGate(false); }}/>}
-      {soirManual && !soirGate && <SoirFlow onChange={rdvRefresh} onClose={() => { setSoirManual(false); rdvRefresh(); }}/>}
+      {rdvManual && <RdvFlow onChange={rdvRefresh} onClose={() => { setRdvManual(false); rdvRefresh(); }}/>}
+      {soirManual && <SoirFlow onChange={rdvRefresh} onClose={() => { setSoirManual(false); rdvRefresh(); }}/>}
       {rdvSetup && <RdvSetup onChange={rdvRefresh} onClose={() => { setRdvSetup(false); rdvRefresh(); }}/>}
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)}/>
       {programEdit && <ProgramEditor open items={programItems} catalog={programCatalog} onClose={() => setProgramEdit(false)} onSave={setProgramItems}/>}

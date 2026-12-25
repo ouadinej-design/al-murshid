@@ -162,15 +162,13 @@ export default function HomeScreen({ onNavigate, onOpenSettings, onOpenStats, on
       </header>
 
       <div className="space-y-3 px-4 pt-4">
-        {/* Message du coach */}
-        <div className="rounded-2xl p-4" style={{ background: "linear-gradient(90deg, rgba(255,209,0,.28), rgba(245,130,32,.18), rgba(227,6,19,.08))" }}>
-          <p className="text-sm font-semibold leading-relaxed text-slate-700">{coach}</p>
-        </div>
-
         {/* Mon programme du jour (raccourcis réglés à l'avance) */}
         {rdv}
         {program}
 
+        <details className="group rounded-2xl border border-slate-200 bg-white">
+          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-bold text-slate-600">Plus : statistiques, jeux et outils</summary>
+          <div className="space-y-3 px-3 pb-3">
         {/* Vendredi : Al-Kahf en premier */}
         {kahf && friday && <KahfCard kahf={kahf} weekly={settings.kahfWeekly} onSettings={onOpenSettings} />}
 
@@ -307,6 +305,8 @@ export default function HomeScreen({ onNavigate, onOpenSettings, onOpenStats, on
           <Module gradient="linear-gradient(135deg,#0B3A78,#00A19A)" icon="🕌" title="Lire le Coran"
             sub="114 sourates · tajwid en couleur" onClick={() => onNavigate("quran")} />
         </div>
+          </div>
+        </details>
       </div>
     </div>
   );
