@@ -8,7 +8,7 @@ import { ABC, getPlay } from "../lib/play";
 import { makeOptions, completeUnit } from "../lib/path";
 import Pic from "./Pic";
 import { getSoir, saveSoir, soirDoneToday, markSoirDone, skipSoir, canSnoozeSoir, snoozeSoir, dhikrSoir, markRecited } from "../lib/rdvSoir";
-import { dhikrMorning, todayWords, readingPassage, commitReading, verseAudioUrl, reviewWords } from "../lib/rdvContent";
+import { dhikrMorning, todayWords, readingPassage, commitReading, verseAudioUrl, reviewWords, eveningPassage } from "../lib/rdvContent";
 import { logActivity } from "../lib/progress";
 import {
   ANCHORS, PASS_SCORE, SESSION_QUESTIONS, getRdv, commit, disable, doneToday, markDone, skipToday, snooze, canSnooze, streakInfo,
@@ -381,7 +381,8 @@ export function RdvCard({ tick, onSetup, onStart }) {
 export function SoirFlow({ gate = false, onClose, onChange }) {
   const list = useRef(dhikrSoir()).current;
   const words = useRef(reviewWords(5)).current;
-  const steps = useRef(["dhikr", ...(words.length ? ["revoir", "quiz"] : [])]).current;
+  const passage = useRef(eveningPassage()).current;
+  const steps = useRef(["dhikr", "read", ...(words.length ? ["revoir", "quiz"] : [])]).current;
   const [phase, setPhase] = useState("intro");
   const [secs, setSecs] = useState(10);
   const passed = useRef(false);
@@ -397,7 +398,8 @@ export function SoirFlow({ gate = false, onClose, onChange }) {
     return <DhikrStep gate={gate} n={1} total={total} list={list} title="Mes dhikr du soir" onItemDone={markRecited}
       onDone={() => { if (steps.length === 1) { finish(); setPhase("done"); } else goNext("dhikr"); }} />;
   }
-  if (phase === "revoir") return <WordsStep gate={gate} n={2} total={total} data={{ unit: -1, words }} title="Je revois mes mots du Coran" button="J'ai relu mes mots, au quiz →" onDone={() => goNext("revoir")} />;
+  if (phase === "read") return <ReadStep gate={gate} n={2} total={total} passage={passage} onDone={() => goNext("read")} />;
+  if (phase === "revoir") return <WordsStep gate={gate} n={steps.indexOf("revoir") + 1} total={total} data={{ unit: -1, words }} title="Je revois mes mots du Coran" button="J'ai relu mes mots, au quiz →" onDone={() => goNext("revoir")} />;
   if (phase === "quiz") {
     return (
       <QuizRound title="Quiz de révision" make={() => makeRdvQuestions(words)} passScore={Math.min(PASS_SCORE, words.length)}
@@ -423,13 +425,13 @@ export function SoirFlow({ gate = false, onClose, onChange }) {
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
           <SunsetArt />
           <h2 className="mt-3 font-display text-3xl font-extrabold">Masha'Allah</h2>
-          <p className="mt-2 max-w-xs text-sm text-slate-500">Dhikr et révision des mots : c'est fait pour ce soir. On se retrouve demain à {getSoir().time}.</p>
+          <p className="mt-2 max-w-xs text-sm text-slate-500">Dhikr, Coran et révision des mots : c'est fait pour ce soir. On se retrouve demain à {getSoir().time}.</p>
           <button onClick={onClose} className="mt-6 w-full max-w-xs rounded-2xl bg-bleu py-3.5 font-display font-bold text-white">{gate ? "Entrer dans l'app" : "Fermer"}</button>
         </div>
       </Shell>
     );
   }
-  const label = { dhikr: "Mes dhikr du soir", revoir: "Je relis mes mots du Coran", quiz: "Quiz de révision" };
+  const label = { dhikr: "Mes dhikr du soir", read: `Je relis : ${passage.name} ${passage.from}-${passage.to}`, revoir: "Je relis mes mots du Coran", quiz: "Quiz de révision" };
   return (
     <Shell gate={gate} title="Dhikr du soir" onClose={onClose}>
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">

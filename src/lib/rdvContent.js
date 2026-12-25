@@ -37,6 +37,7 @@ export function readingPassage(pos = read()) {
 }
 /** À appeler une fois le passage lu : on avance au suivant (sourate suivante si celle-ci est finie). */
 export function commitReading(passage) {
+  try { localStorage.setItem("rdv_last_read_v1", JSON.stringify({ s: passage.surah, v: passage.verses[0]?.number - 1, n: passage.verses.length })); } catch { /* */ }
   write(passage.end ? { s: read().s + 1, v: 0 } : passage.next);
 }
 export const verseAudioUrl = (s, v) => `https://everyayah.com/data/Alafasy_128kbps/${String(s).padStart(3, "0")}${String(v).padStart(3, "0")}.mp3`;
@@ -51,4 +52,17 @@ export function reviewWords(n = 5, now = Date.now()) {
     .map(([id, c]) => ({ w: byId.get(String(id)), due: (c.nextReview || 0) <= now ? 0 : 1, at: c.nextReview || 0 }))
     .sort((a, b) => a.due - b.due || (a.due ? b.at - a.at : a.at - b.at))
     .slice(0, n).map((x) => x.w);
+}
+
+/** Passage à relire le soir : celui lu le matin (sinon le prochain). */
+export function eveningPassage() {
+  try {
+    const l = JSON.parse(localStorage.getItem("rdv_last_read_v1") || "null");
+    const all = l && EMBEDDED_VERSES[l.s];
+    if (all) {
+      const verses = all.slice(l.v, l.v + l.n);
+      if (verses.length) return { surah: l.s, name: SURAH_NAMES[l.s] || `Sourate ${l.s}`, verses, from: verses[0].number, to: verses[verses.length - 1].number, total: all.length, end: false, next: null };
+    }
+  } catch { /* */ }
+  return readingPassage();
 }
