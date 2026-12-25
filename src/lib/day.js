@@ -64,21 +64,56 @@ const METHODS = { algerie: 19, algeria: 19, algérie: 19, france: 12, maroc: 21,
 export function methodFor(country) { return METHODS[String(country || "").trim().toLowerCase()] || 3; }
 
 /** Récupère les heures de prière du jour pour la ville (réseau) ; garde le cache en cas d'échec. */
+const COUNTRY_EN = { "algérie": "Algeria", "algerie": "Algeria", "maroc": "Morocco", "tunisie": "Tunisia", "france": "France", "belgique": "Belgium", "suisse": "Switzerland", "égypte": "Egypt", "egypte": "Egypt", "arabie saoudite": "Saudi Arabia", "turquie": "Turkey", "espagne": "Spain", "allemagne": "Germany", "italie": "Italy", "canada": "Canada", "royaume-uni": "United Kingdom", "mauritanie": "Mauritania", "libye": "Libya", "sénégal": "Senegal", "senegal": "Senegal" };
+const plain = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+const toEn = (c) => COUNTRY_EN[String(c || "").trim().toLowerCase()] || plain(c);
+
+async function getJson(fetcher, url) {
+  const r = await fetcher(url);
+  return r.json();
+}
+function parseTimings(j) {
+  const tm = j?.data?.timings; if (!tm) return null;
+  const t = {}; for (const p of PRAYERS) t[p.id] = String(tm[p.api]).slice(0, 5);
+  return t;
+}
+
 export async function refreshPrayers(now = new Date(), fetcher = (u) => fetch(u)) {
   const d = getDay();
   if (!d.city.trim()) return { ok: false, reason: "city" };
   const day = localDayKey(now);
   if (d.prayers?.day === day && d.prayers.city === d.city && d.prayers.country === d.country) return { ok: true, cached: true };
+  const dd = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.getFullYear()}`;
+  const m = methodFor(d.country);
+  const city = d.city.trim(), country = (d.country || "").trim();
+  let network = false;
+  const done = (t) => { saveDay({ prayers: { day, city: d.city, country: d.country, t } }); return { ok: true }; };
+
+  // 1) Par nom de ville : on essaie le nom tel quel, sans accent, avec le pays en anglais.
+  const tries = [[city, country], [plain(city), toEn(country)], [city, toEn(country)], [plain(city), plain(country)]];
+  const seen = new Set();
+  for (const [c, k] of tries) {
+    const key = c + "|" + k; if (seen.has(key)) continue; seen.add(key);
+    try {
+      const t = parseTimings(await getJson(fetcher, `https://api.aladhan.com/v1/timingsByCity/${dd}?city=${encodeURIComponent(c)}&country=${encodeURIComponent(k || c)}&method=${m}`));
+      if (t) return done(t);
+    } catch { network = true; }
+  }
+
+  // 2) Repli : on cherche la ville sur une carte (coordonnées), puis on calcule avec.
   try {
-    const dd = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.getFullYear()}`;
-    const url = `https://api.aladhan.com/v1/timingsByCity/${dd}?city=${encodeURIComponent(d.city.trim())}&country=${encodeURIComponent(d.country.trim() || d.city.trim())}&method=${methodFor(d.country)}`;
-    const r = await fetcher(url);
-    const j = await r.json();
-    const tm = j?.data?.timings; if (!tm) throw new Error("réponse vide");
-    const t = {}; for (const p of PRAYERS) t[p.id] = String(tm[p.api]).slice(0, 5);
-    saveDay({ prayers: { day, city: d.city, country: d.country, t } });
-    return { ok: true };
-  } catch { return { ok: false, reason: "network" }; }
+    const q = plain(city);
+    const g = await getJson(fetcher, `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=fr`);
+    const res = g?.results || [];
+    const want = plain(country).toLowerCase(), wantEn = toEn(country).toLowerCase();
+    const hit = res.find((r) => [r.country, r.country_code].some((x) => x && [want, wantEn].includes(plain(x).toLowerCase()))) || res[0];
+    if (hit) {
+      const t = parseTimings(await getJson(fetcher, `https://api.aladhan.com/v1/timings/${dd}?latitude=${hit.latitude}&longitude=${hit.longitude}&method=${m}`));
+      if (t) return done(t);
+    } else if (!network) return { ok: false, reason: "notfound" };
+  } catch { network = true; }
+
+  return { ok: false, reason: network ? "network" : "notfound" };
 }
 
 /** Rappel doux : le temps est ouvert, pas terminé, pas écarté aujourd'hui. */

@@ -44,7 +44,7 @@ function CitySetup({ onChange }) {
   const save = async () => {
     saveDay({ city, country, prayers: null }); setMsg("Calcul des heures…");
     const r = await refreshPrayers();
-    setMsg(r.ok ? "Heures de prière mises à jour." : r.reason === "city" ? "Écris ta ville." : "Pas de connexion : les heures fixes restent utilisées.");
+    setMsg(r.ok ? "Heures de prière mises à jour." : r.reason === "city" ? "Écris ta ville." : r.reason === "notfound" ? "Ville introuvable. Essaie sans accent ou une grande ville proche. Les heures fixes restent utilisées." : "Pas de connexion : les heures fixes restent utilisées.");
     onChange();
   };
   const t = getDay().prayers?.t;
