@@ -90,7 +90,7 @@ export async function refreshPrayers(now = new Date(), fetcher = (u) => fetch(u)
   const dd = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.getFullYear()}`;
   const m = methodFor(d.country);
   const city = d.city.trim(), country = (d.country || "").trim();
-  let network = false;
+  let network = false, detail = "";
   const done = (t) => { saveDay({ prayers: { day, city: d.city, country: d.country, t } }); return { ok: true }; };
 
   // 1) Par nom de ville : on essaie le nom tel quel, sans accent, avec le pays en anglais.
@@ -101,7 +101,7 @@ export async function refreshPrayers(now = new Date(), fetcher = (u) => fetch(u)
     try {
       const t = parseTimings(await getJson(fetcher, `https://api.aladhan.com/v1/timingsByCity/${dd}?city=${encodeURIComponent(c)}&country=${encodeURIComponent(k || c)}&method=${m}`));
       if (t) return done(t);
-    } catch { network = true; }
+    } catch (e) { network = true; detail = String(e?.message || e); }
   }
 
   // 2) Repli : on cherche la ville sur une carte (coordonnées), puis on calcule avec.
@@ -115,9 +115,9 @@ export async function refreshPrayers(now = new Date(), fetcher = (u) => fetch(u)
       const t = parseTimings(await getJson(fetcher, `https://api.aladhan.com/v1/timings/${dd}?latitude=${hit.latitude}&longitude=${hit.longitude}&method=${m}`));
       if (t) return done(t);
     } else if (!network) return { ok: false, reason: "notfound" };
-  } catch { network = true; }
+  } catch (e) { network = true; detail = detail || String(e?.message || e); }
 
-  return { ok: false, reason: network ? "network" : "notfound" };
+  return { ok: false, reason: network ? "network" : "notfound", detail };
 }
 
 /** Rappel doux : le temps est ouvert, pas terminé, pas écarté aujourd'hui. */
