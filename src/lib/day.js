@@ -61,12 +61,16 @@ export function currentBlock(now = new Date(), d = getDay()) {
 }
 
 const METHODS = { algerie: 19, algeria: 19, algérie: 19, france: 12, maroc: 21, morocco: 21, tunisie: 20, tunisia: 20 };
-export function methodFor(country) { return METHODS[String(country || "").trim().toLowerCase()] || 3; }
+export function methodFor(country) {
+  const c = String(country || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  if (/^alg[ée]?ri[ae]?$|^algeria$/.test(c)) return 19;
+  return METHODS[String(country || "").trim().toLowerCase()] || METHODS[c] || 3;
+}
 
 /** Récupère les heures de prière du jour pour la ville (réseau) ; garde le cache en cas d'échec. */
 const COUNTRY_EN = { "algérie": "Algeria", "algerie": "Algeria", "maroc": "Morocco", "tunisie": "Tunisia", "france": "France", "belgique": "Belgium", "suisse": "Switzerland", "égypte": "Egypt", "egypte": "Egypt", "arabie saoudite": "Saudi Arabia", "turquie": "Turkey", "espagne": "Spain", "allemagne": "Germany", "italie": "Italy", "canada": "Canada", "royaume-uni": "United Kingdom", "mauritanie": "Mauritania", "libye": "Libya", "sénégal": "Senegal", "senegal": "Senegal" };
 const plain = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-const toEn = (c) => COUNTRY_EN[String(c || "").trim().toLowerCase()] || plain(c);
+const toEn = (c) => (/^alg[ée]?ri[ae]?$/i.test(plain(c)) ? "Algeria" : COUNTRY_EN[String(c || "").trim().toLowerCase()] || plain(c));
 
 async function getJson(fetcher, url) {
   const r = await fetcher(url);
