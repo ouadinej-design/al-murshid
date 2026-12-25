@@ -7,6 +7,7 @@ import { colorOf, useColorMode } from "../lib/letterColors";
 import { logActivity } from "../lib/progress";
 import { MNEMO } from "../lib/cursus";
 import Pic from "./Pic";
+import WriteBox from "./WriteBox";
 import { PICTURE, NAME_ECHO, GROUPS, PARTS, TOTAL_MIN, SOUND_HOOK, dotText, deckFor, partLetters, groupOf, finishSeance } from "../lib/seance";
 
 const byAr = (ar) => ABC.find((l) => l.ar === ar);
@@ -210,14 +211,14 @@ export default function SeanceScreen({ onClose, onFinish }) {
       <div className="flex flex-1 flex-col px-5 pb-6">
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-vert transition-all" style={{ width: `${(pos / deck.length) * 100}%` }} /></div>
         <p className="mt-1 text-right text-[11px] text-slate-400">{pos + 1}/{deck.length}</p>
-        <p className="mt-2 text-sm font-semibold text-slate-600">✍️ Écris la lettre sur ton papier :</p>
+        <p className="mt-2 text-sm font-semibold text-slate-600">✍️ Écris la lettre ici, du doigt :</p>
         <div className="mt-2 rounded-3xl border border-slate-200 bg-white p-5 text-center shadow-sm">
           <div className="flex justify-center"><Pic ar={ar} size={96}/></div>
           <p className="mt-1 font-display text-3xl font-extrabold">{l.name}</p>
           <p className="text-sm text-slate-500">« {l.sound} » · {SOUND_HOOK[ar]}</p>
           {NAME_ECHO[ar] && <p className="mt-1 text-xs font-semibold text-bleu">{NAME_ECHO[ar]}</p>}
           {!shown ? (
-            <button onClick={() => { setShown(true); speak(ar, 0.5); }} className="mt-5 w-full rounded-2xl border-2 border-dashed border-bleu/40 py-8 text-sm font-bold text-bleu">Voir la lettre pour vérifier</button>
+            <WriteBox key={`${pos}-${ar}`} ar={ar} color={colorOf(ar, mode)} onPass={() => grade(true)} onGiveUp={() => { setShown(true); speak(ar, 0.5); }} />
           ) : (
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="mt-3">
               <p dir="rtl" className="text-8xl leading-[1.4]" style={{ ...AR, color: colorOf(ar, mode) }}>{ar}</p>
